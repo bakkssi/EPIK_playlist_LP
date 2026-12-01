@@ -361,3 +361,14 @@ body.theme-switching,body.theme-switching *{transition:background-color .35s eas
 .lid-btn:hover{box-shadow:0 0 0 1px var(--anatomy-strong)}
 .lid-btn:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px}
 @media (max-width:560px){.lid-btn{top:40px;right:10px}}
+/* light / dark switch: both choices always visible */
+.theme-switch{display:inline-flex;box-shadow:0 0 0 1px var(--anatomy-mid)}
+.theme-switch button{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;background:transparent;color:var(--anatomy-muted);font:500 11px/1 var(--mono);letter-spacing:.02em}
+.theme-switch button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.theme-switch button[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-text)}
+.theme-switch button:not([aria-pressed="true"]):hover{color:var(--anatomy-strong)}
+.theme-switch button:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px;position:relative;z-index:1}
+/* crate: the song name sits inside the cover, so the crate's scroll box never cuts it off */
+.crate-item .crate-tag{top:auto;bottom:6px;left:6px;right:auto;max-width:calc(100% - 12px);z-index:2}
+.crate-item[aria-current="true"] .crate-tag{opacity:1}
+.crate-item .crate-tag{padding:4px 6px;background:var(--anatomy-card);box-shadow:0 0 0 1px var(--anatomy-mid);font-family:var(--body)}

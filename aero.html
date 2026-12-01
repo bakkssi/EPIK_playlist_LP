@@ -442,6 +442,9 @@ aside.panel{padding:26px 24px;gap:26px}
 .crate.is-scroll{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent)}
 .crate.is-scroll.at-end{-webkit-mask-image:none;mask-image:none}
 @media (max-width:420px){.track .pips{display:none}.track{grid-template-columns:48px minmax(0,1fr)}}
+/* crate: the song name sits inside the cover, so the crate's scroll box never cuts it off */
+.crate-item .crate-tag{top:auto;bottom:6px;left:6px;right:auto;max-width:calc(100% - 12px);z-index:2}
+.crate-item[aria-current="true"] .crate-tag{opacity:1}
 </style></head><body>
 <div class="ae-sky ae-sky-dusk" aria-hidden="true"></div><div class="ae-sky ae-sky-night" aria-hidden="true"></div><div class="ae-aurora" data-beat aria-hidden="true"></div><div class="ae-overcast" aria-hidden="true"></div>
 <div class="ae-moon" aria-hidden="true"></div><div class="ae-sun" aria-hidden="true"></div><div class="ae-flare" aria-hidden="true"></div>

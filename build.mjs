@@ -56,20 +56,18 @@ function anatomyPage() {
   function paint() {
     var t = pick();
     document.body.dataset.theme = t;
-    var b = document.querySelector("[data-epik=theme]");
-    if (b) {
-      b.setAttribute("aria-pressed", String(t === "dark"));
-      b.setAttribute("aria-label", t === "dark" ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기");
-      b.querySelector("span").textContent = t === "dark" ? "다크" : "라이트";
-    }
+    document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)); });
   }
   paint();
   m.addEventListener("change", paint);
   document.addEventListener("DOMContentLoaded", function () {
     paint();
     var b = document.querySelector("[data-epik=theme]");
-    if (b) b.addEventListener("click", function () {
-      var next = pick() === "dark" ? "light" : "dark";
+    if (b) b.addEventListener("click", function (e) {
+      var opt = e.target.closest("[data-theme-set]");
+      if (!opt) return;
+      var next = opt.dataset.themeSet;
+      if (next === pick()) return;
       try { localStorage.setItem("epik-theme", next); } catch (e) {}
       document.body.classList.add("theme-switching");
       paint();
@@ -84,7 +82,7 @@ function anatomyPage() {
 <div class="wrap">
   <header class="top">
     <div><div class="eyebrow">Epik High · 오늘의 한 장</div><h1>EPIK LP</h1></div>
-    <div class="head-right"><div class="head-tools">${switcher("basic")}<button type="button" class="theme-toggle" data-epik="theme" aria-pressed="true" aria-label="라이트 모드로 바꾸기"><svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span>다크</span></button><button type="button" class="sfx-toggle" data-epik="sfx" aria-pressed="true" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.5l10-2.5v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg><span>효과음 켬</span></button></div><p class="lede">오늘의 기분, 창밖 날씨, 지금 시간대를 고르면 그에 맞는 에픽하이 곡으로 한 면을 채워 드립니다. 곡을 누르면 레코드가 바뀌고, 톤암을 누르면 바늘이 내려갑니다.</p></div>
+    <div class="head-right"><div class="head-tools">${switcher("basic")}<div class="theme-switch" data-epik="theme" role="group" aria-label="화면 밝기"><button type="button" data-theme-set="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span>라이트</span></button><button type="button" data-theme-set="dark" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span>다크</span></button></div><button type="button" class="sfx-toggle" data-epik="sfx" aria-pressed="true" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.5l10-2.5v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg><span>효과음 켬</span></button></div><p class="lede">오늘의 기분, 창밖 날씨, 지금 시간대를 고르면 그에 맞는 에픽하이 곡으로 한 면을 채워 드립니다. 곡을 누르면 레코드가 바뀌고, 톤암을 누르면 바늘이 내려갑니다.</p></div>
   </header>
   <div class="grid">
     <section aria-label="턴테이블">${plate}
