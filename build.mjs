@@ -29,7 +29,8 @@ const switcher = (here) => `<nav class="switch" aria-label="디자인 스타일"
 
 const panel = `<div data-epik="filters" id="filters" role="group" aria-label="플레이리스트 필터"></div>
       <div>
-        <div class="pl-head"><div><div class="eyebrow">Side A</div><h2 data-epik="title"></h2></div><span class="count" data-epik="count"></span></div>
+        <div class="sides" data-epik="sides" role="tablist" aria-label="플레이리스트 면"></div>
+        <div class="pl-head"><div><h2 data-epik="title"></h2></div><div class="pl-tools"><span class="count" data-epik="count"></span><button type="button" class="share" data-epik="share" title="지금 필터와 곡을 담은 링크 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>링크 복사</span></button></div></div>
         <ol data-epik="playlist" id="playlist"></ol>
       </div>`;
 
@@ -46,6 +47,8 @@ function anatomyPage() {
   return head("EPIK LP · Basic", DESC, "family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600", ISO_CSS + read("src/anatomy/style.css")) +
 `<script>(function(){var m=matchMedia("(prefers-color-scheme: light)");function s(){if(document.body)document.body.dataset.theme=m.matches?"light":"dark";}m.addEventListener("change",s);document.addEventListener("DOMContentLoaded",s);})();</script>
 </head><body class="iso" data-theme="dark">
+<canvas class="fx" data-epik="fx" aria-hidden="true"></canvas>
+<div class="toast" data-epik="toast" role="status" hidden></div>
 <div class="wrap">
   <header class="top">
     <div><div class="eyebrow">Epik High · 오늘의 한 장</div><h1>EPIK LP</h1></div>
@@ -76,9 +79,12 @@ function aeroPage() {
   </svg>`;
   return head("EPIK LP · Frutiger Aero", DESC, "family=Noto+Sans+KR:wght@400;500;700;800", read("src/aero/style.css")) +
 `</head><body>
-<div class="ae-sun" aria-hidden="true"></div><div class="ae-flare" aria-hidden="true"></div>
+<div class="ae-sky ae-sky-dusk" aria-hidden="true"></div><div class="ae-sky ae-sky-night" aria-hidden="true"></div><div class="ae-aurora" aria-hidden="true"></div><div class="ae-overcast" aria-hidden="true"></div>
+<div class="ae-moon" aria-hidden="true"></div><div class="ae-sun" aria-hidden="true"></div><div class="ae-flare" aria-hidden="true"></div>
 <div class="ae-bubbles" aria-hidden="true"></div>
 <div class="ae-hills" aria-hidden="true">${hills}</div>
+<canvas class="fx" data-epik="fx" aria-hidden="true"></canvas>
+<div class="toast" data-epik="toast" role="status" hidden></div>
 <div class="wrap">
   <header class="top">
     <div><div class="eyebrow">Epik High · 오늘의 한 장</div><h1><span class="glossy">EPIK LP</span></h1></div>

@@ -12,9 +12,13 @@ export const DECK = {
   REST: [522, 92 + 286 * 0.72],
   // volume fader: knob centre travels from y0 (loudest) to y1 (silent)
   FADER: { x: 589, y0: 252, y1: 370, rest: 311 },
+  SLEEVE_TRAVEL: 470,
 };
 
 const f = (v) => Math.round(v * 100) / 100;
+const RIM = 52 - 6.5; // label rim text radius (label is 52)
+const SLEEVE = 344; // sleeve, square
+const SLEEVE_TRAVEL = 470; // starts off the left edge of the deck
 
 export function aeroDeckSvg() {
   const { W, H, C, PLATTER_R, REC_R, LABEL_R, PV, L, REST } = DECK;
@@ -100,12 +104,28 @@ export function aeroDeckSvg() {
     </g>
     <circle cx="${cx}" cy="${cy}" r="${LABEL_R}" fill="none" stroke="#000" stroke-opacity=".35"/>
     <path d="M${cx} ${cy - LABEL_R + 2}V${cy - LABEL_R + 11}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+    <!-- title and album printed round the label rim -->
+    <path id="ae-rim-path" d="M${cx - RIM} ${cy}a${RIM} ${RIM} 0 1 1 ${RIM * 2} 0a${RIM} ${RIM} 0 1 1 ${-RIM * 2} 0" fill="none"/>
+    <circle class="ae-rim-band" cx="${cx}" cy="${cy}" r="${RIM}"/>
+    <text class="ae-rim-text"><textPath href="#ae-rim-path" data-part="rim-text" textLength="${f(2 * Math.PI * RIM * 0.97)}" lengthAdjust="spacing">EPIK HIGH</textPath></text>
   </g>
   <path d="${wedge(light - 0.2, light + 0.2, LABEL_R + 4, REC_R - 2)}" fill="#fff" opacity=".13"/>
   <path d="${wedge(light + Math.PI - 0.2, light + Math.PI + 0.2, LABEL_R + 4, REC_R - 2)}" fill="#fff" opacity=".1"/>
   <path d="${wedge(light - 0.55, light + 0.55, LABEL_R + 4, REC_R - 2)}" fill="#bfe9ff" opacity=".05"/>
-  <circle cx="${cx}" cy="${cy}" r="6" fill="url(#ae-chrome)" stroke="#7d97ab"/>
-  <circle cx="${cx - 1.5}" cy="${cy - 1.5}" r="2" fill="#fff"/>
+  <g data-part="spindle">
+    <circle cx="${cx}" cy="${cy}" r="6" fill="url(#ae-chrome)" stroke="#7d97ab"/>
+    <circle cx="${cx - 1.5}" cy="${cy - 1.5}" r="2" fill="#fff"/>
+  </g>
+
+  <!-- record sleeve: glides in from the left when the record changes -->
+  <g data-part="sleeve" class="ae-sleeve" style="opacity:0" transform="translate(${-SLEEVE_TRAVEL} 0)">
+    <rect x="${cx - SLEEVE / 2 + 6}" y="${cy - SLEEVE / 2 + 10}" width="${SLEEVE}" height="${SLEEVE}" rx="10" fill="#0a3c66" opacity=".3" filter="url(#ae-blur4)"/>
+    <rect x="${cx - SLEEVE / 2}" y="${cy - SLEEVE / 2}" width="${SLEEVE}" height="${SLEEVE}" rx="10" fill="#fff"/>
+    <clipPath id="ae-sleeve-clip"><rect x="${cx - SLEEVE / 2 + 5}" y="${cy - SLEEVE / 2 + 5}" width="${SLEEVE - 10}" height="${SLEEVE - 10}" rx="7"/></clipPath>
+    <image data-part="sleeve-art" clip-path="url(#ae-sleeve-clip)" x="${cx - SLEEVE / 2 + 5}" y="${cy - SLEEVE / 2 + 5}" width="${SLEEVE - 10}" height="${SLEEVE - 10}" preserveAspectRatio="xMidYMid slice" href=""/>
+    <path d="M${cx - SLEEVE / 2 + 5} ${cy - SLEEVE / 2 + 12}a7 7 0 0 1 7-7H${cx + SLEEVE / 2 - 12}a7 7 0 0 1 7 7V${cy - 30}C${cx + 60} ${cy - 70} ${cx - 60} ${cy + 10} ${cx - SLEEVE / 2 + 5} ${cy - 20}Z" fill="url(#ae-gloss)" opacity=".75"/>
+    <rect x="${cx - SLEEVE / 2}" y="${cy - SLEEVE / 2}" width="${SLEEVE}" height="${SLEEVE}" rx="10" fill="none" stroke="#9fcbe8" stroke-width="1.5"/>
+  </g>
 
   <!-- tonearm base, rest and cue -->
   <circle cx="${PV[0] + 3}" cy="${PV[1] + 6}" r="40" fill="#0a3c66" opacity=".25" filter="url(#ae-blur4)"/>

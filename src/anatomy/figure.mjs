@@ -82,6 +82,10 @@ function plinth() {
   return out.join("");
 }
 
+const RIM_R = 29 - 3.3; // label rim text radius (label is 29)
+const SLEEVE = 174; // record sleeve, square, in world units
+const SLEEVE_TRAVEL = 230; // how far back the sleeve starts
+
 // volume fader travel: knob centre from y0 (loudest, far end) to y1 (silent, near end)
 const FADER = { x: 140, y0: 14, y1: 94, rest: 54, z: 1.4 };
 
@@ -153,15 +157,26 @@ function platter() {
       <circle class="lp-label-ring" cx="${C[0]}" cy="${C[1]}" r="${LABEL_R}"/>
       <circle class="lp-label-ring" cx="${C[0]}" cy="${C[1]}" r="${LABEL_R - 2.2}" style="opacity:.45"/>
       <path class="lp-mark" d="M${C[0]} ${C[1] - LABEL_R + 0.6}V${C[1] - LABEL_R + 5}"/>
+      <!-- title and album printed round the label rim -->
+      <path id="lp-rim-path" d="M${C[0] - RIM_R} ${C[1]}a${RIM_R} ${RIM_R} 0 1 1 ${RIM_R * 2} 0a${RIM_R} ${RIM_R} 0 1 1 ${-RIM_R * 2} 0" fill="none"/>
+      <circle class="lp-rim-band" cx="${C[0]}" cy="${C[1]}" r="${RIM_R}"/>
+      <text class="lp-rim-text"><textPath href="#lp-rim-path" data-part="rim-text" textLength="${(2 * Math.PI * RIM_R * 0.97).toFixed(1)}" lengthAdjust="spacing">EPIK HIGH</textPath></text>
     </g>
     <path class="lp-sheen" d="${sheen(light - 0.22, light + 0.22)}"/>
     <path class="lp-sheen" d="${sheen(light + Math.PI - 0.22, light + Math.PI + 0.22)}"/>
     <path class="lp-sheen lp-sheen-soft" d="${sheen(light - 0.5, light + 0.5)}"/>
     <path class="lp-sheen lp-sheen-soft" d="${sheen(light + Math.PI - 0.5, light + Math.PI + 0.5)}"/>
+    <!-- record sleeve: slides in from the back when the record changes -->
+    <g data-part="sleeve" class="lp-sleeve" style="opacity:0" transform="translate(0 ${-SLEEVE_TRAVEL})">
+      <rect class="lp-sleeve-shadow" x="${C[0] - SLEEVE / 2 + 3}" y="${C[1] - SLEEVE / 2 + 4}" width="${SLEEVE}" height="${SLEEVE}" rx="1.2"/>
+      <rect class="lp-sleeve-board" x="${C[0] - SLEEVE / 2}" y="${C[1] - SLEEVE / 2}" width="${SLEEVE}" height="${SLEEVE}" rx="1.2"/>
+      <image data-part="sleeve-art" x="${C[0] - SLEEVE / 2 + 2}" y="${C[1] - SLEEVE / 2 + 2}" width="${SLEEVE - 4}" height="${SLEEVE - 4}" preserveAspectRatio="xMidYMid slice" href=""/>
+      <rect class="lp-sleeve-edge" x="${C[0] - SLEEVE / 2}" y="${C[1] - SLEEVE / 2}" width="${SLEEVE}" height="${SLEEVE}" rx="1.2"/>
+      <path class="lp-sleeve-mouth" d="M${C[0] - SLEEVE / 2 + 2} ${C[1] + SLEEVE / 2 - 1.6}H${C[0] + SLEEVE / 2 - 2}"/>
+    </g>
   </g>`);
   // spindle
-  out.push(S(k.cylinder(C[0], C[1], 1.8, REC_Z[1], 5.6, P, 18), { tone: "hi", crease: "none" }));
-  out.push(D([at([C[0], C[1], REC_Z[1] + 5.6])], { size: 0.6, tone: "hi" }));
+  out.push(`<g data-part="spindle">${S(k.cylinder(C[0], C[1], 1.8, REC_Z[1], 5.6, P, 18), { tone: "hi", crease: "none" })}${D([at([C[0], C[1], REC_Z[1] + 5.6])], { size: 0.6, tone: "hi" })}</g>`);
   return out.join("");
 }
 
@@ -310,16 +325,57 @@ function drawStrobe(turn) {
   strobeDots.innerHTML = dotsSvg(pts, { size: 0.42, tone: "hi" });
 }
 
+// ----- record label and its rim text -----
+const rimText = $('[data-part="rim-text"]');
+function paintLabel(song) {
+  const url = song && song.art ? song.art : "";
+  art.setAttribute("href", url);
+  art.style.display = url ? "" : "none";
+  labelText.textContent = url ? "" : (song ? song.title.split(" (")[0] : "EPIK HIGH");
+  svgEl.querySelector(".lp-label-ground").style.fill = song ? "hsl(" + song.hue + " 42% 46%)" : "";
+  const parts = song ? [song.title, song.album, song.year] : [];
+  rimText.textContent = ["EPIK HIGH", ...parts.filter(Boolean), "33⅓ RPM", ""].join("  ·  ").toUpperCase();
+}
+
+// ----- record sleeve: slides in from the back, the label changes under it, it slides away -----
+const sleeve = $('[data-part="sleeve"]');
+const sleeveArt = $('[data-part="sleeve-art"]');
+const spindle = $('[data-part="spindle"]');
+const SWAP_MS = 1000, TRAVEL = ${SLEEVE_TRAVEL};
+let sleeveRun = 0;
+function swapRecord(song) {
+  const run = ++sleeveRun;
+  sleeveArt.setAttribute("href", song && song.art ? song.art : "");
+  if (EPIK.still.matches) { paintLabel(song); return; }
+  const t0 = performance.now(), IN = 420, HOLD = 160, OUT = 420;
+  let swapped = false;
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3), easeIn = (x) => x * x * x;
+  (function frame(now) {
+    if (run !== sleeveRun) return;
+    const t = now - t0;
+    let y, a;
+    if (t < IN) { const x = easeOut(t / IN); y = -TRAVEL * (1 - x); a = Math.min(1, x * 2.2); }
+    else if (t < IN + HOLD) { y = 0; a = 1; if (!swapped) { swapped = true; paintLabel(song); } }
+    else { const x = Math.min(1, (t - IN - HOLD) / OUT); y = -TRAVEL * easeIn(x); a = Math.min(1, (1 - x) * 2.2); if (!swapped) { swapped = true; paintLabel(song); } }
+    sleeve.setAttribute("transform", "translate(0 " + y.toFixed(2) + ")");
+    sleeve.style.opacity = a.toFixed(3);
+    spindle.style.opacity = (1 - Math.min(1, a * 1.5) * (y > -40 ? 1 : 0)).toFixed(3);
+    if (t < IN + HOLD + OUT) requestAnimationFrame(frame); else { sleeve.style.opacity = "0"; spindle.style.opacity = "1"; }
+  })(t0);
+}
+
 // ----- engine hookup -----
 let armKey = "";
 const engine = EPIK.createEngine({
-  restPhi: REST_PHI, leadIn: LEAD_IN, leadOut: LEAD_OUT,
-  onRecord(song) {
-    const url = song && song.art ? song.art : "";
-    art.setAttribute("href", url);
-    art.style.display = url ? "" : "none";
-    labelText.textContent = url ? "" : (song ? song.title.split(" (")[0] : "EPIK HIGH");
-    svgEl.querySelector(".lp-label-ground").style.fill = song ? "hsl(" + song.hue + " 42% 46%)" : "";
+  restPhi: REST_PHI, leadIn: LEAD_IN, leadOut: LEAD_OUT, swapMs: SWAP_MS,
+  // where a needle at this angle sits on the record: 0 outer groove … 1 inner, null off the record
+  fractionAt(phi) {
+    const r = radiusAt(phi);
+    if (r > K.REC_R - 0.5 || r < K.LABEL_R + 2) return null;
+    return Math.min(1, Math.max(0, (phi - LEAD_IN) / (LEAD_OUT - LEAD_IN)));
+  },
+  onRecord(song, { swap } = {}) {
+    if (swap) swapRecord(song); else { sleeveArt.setAttribute("href", song && song.art ? song.art : ""); paintLabel(song); }
   },
   onDraw(st, info) {
     const key = st.phi.toFixed(3) + "/" + st.lift.toFixed(4);
@@ -332,8 +388,20 @@ const engine = EPIK.createEngine({
     if (readout.textContent !== text) readout.textContent = text;
   },
 });
-EPIK.onPress(armFront, engine.toggle);
+// pointer → arm angle: undo the iso projection on the plane the lifted arm moves in
+const svgPt = svgEl.createSVGPoint();
+function phiAtPointer(e) {
+  svgPt.x = e.clientX; svgPt.y = e.clientY;
+  const p = svgPt.matrixTransform(svgEl.getScreenCTM().inverse());
+  const { sinA, cosA, sinE, cosE, k } = cameraOf(P);
+  const z = ARM_Z + LIFT;
+  const u = (p.x - P.origin[0]) / k, v = ((p.y - P.origin[1]) / k + z * cosE) / sinE;
+  const x = u * sinA + v * cosA, y = -u * cosA + v * sinA;
+  return Math.atan2(y - PV[1], x - PV[0]) * 180 / Math.PI;
+}
+EPIK.bindArm(armFront, { engine, phiAt: phiAtPointer, min: REST_PHI - 4, max: Math.atan2(C[1] - PV[1], C[0] - PV[0]) * 180 / Math.PI });
 EPIK.onPress(startEl, engine.toggle);
+EPIK.backdrop(document.querySelector("[data-epik=fx]"), { rain: "rgba(140,140,140,.32)", snow: "rgba(160,160,160,.55)", star: "rgba(170,170,170,.75)", density: 0.8 });
 window.LP = engine;
 EPIK.mount({ engine, rowThumb: 100, nowThumb: 200 });
 

@@ -292,6 +292,107 @@
     el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
   }
 
+  // The tonearm: a short press toggles play / stop; dragging lifts the arm and
+  // carries it, and letting go over the record drops the needle there (letting
+  // go off the record puts it back on its rest). phiAt(e) turns a pointer event
+  // into an arm angle in degrees.
+  function bindArm(el, { engine, phiAt, min, max }) {
+    let down = null, dragging = false;
+    const clampPhi = (p) => Math.min(max, Math.max(min, p));
+    el.style.touchAction = "none";
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY }; dragging = false;
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+      e.preventDefault();
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      if (!dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { dragging = true; engine.grab(); el.classList.add("is-held"); }
+      if (dragging) engine.hold(clampPhi(phiAt(e)));
+    });
+    const finish = (e, cancelled) => {
+      if (!down || (e && e.pointerId !== down.id)) return;
+      const wasDrag = dragging, moved = e ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 99;
+      down = null; dragging = false; el.classList.remove("is-held");
+      if (wasDrag) engine.drop(cancelled ? -999 : clampPhi(phiAt(e)));
+      else if (!cancelled && moved < 12) engine.toggle();
+    };
+    el.addEventListener("pointerup", (e) => finish(e, false));
+    el.addEventListener("pointercancel", (e) => finish(e, true));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); engine.toggle(); } });
+  }
+
+  // ---------- weather and time backdrop ----------
+  // Sets data-weather / data-time on <body> from the filters (pages style them),
+  // and draws rain, snow or stars on a full-page canvas.
+  function backdrop(canvas, { rain = "rgba(255,255,255,.55)", snow = "rgba(255,255,255,.9)", star = "rgba(255,255,255,.9)", density = 1 } = {}) {
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0, parts = [], kind = "", stars = [], raf = 0, last = 0;
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    function size() {
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seed();
+    }
+    function seed() {
+      const area = (w * h) / (1280 * 800);
+      const n = Math.round((kind === "비" ? 140 : kind === "눈" ? 110 : 0) * area * density);
+      parts = Array.from({ length: n }, () => fresh(true));
+      stars = document.body.dataset.time === "새벽"
+        ? Array.from({ length: Math.round(90 * area) }, () => ({ x: Math.random() * w, y: Math.random() * h * 0.6, r: Math.random() * 1.2 + 0.3, p: Math.random() * 6.28 }))
+        : [];
+    }
+    function fresh(anywhere) {
+      return kind === "비"
+        ? { x: Math.random() * (w + 200) - 100, y: anywhere ? Math.random() * h : -20, v: 700 + Math.random() * 400, l: 10 + Math.random() * 14 }
+        : { x: Math.random() * w, y: anywhere ? Math.random() * h : -10, v: 30 + Math.random() * 50, r: 1 + Math.random() * 2.6, p: Math.random() * 6.28 };
+    }
+    function frame(now) {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+      for (const s of stars) {
+        s.p += dt * 1.4;
+        ctx.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.p));
+        ctx.fillStyle = star;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (kind === "비") {
+        ctx.strokeStyle = rain; ctx.lineWidth = 1.1; ctx.lineCap = "round";
+        ctx.beginPath();
+        for (const p of parts) {
+          p.y += p.v * dt; p.x += p.v * 0.12 * dt;
+          if (p.y > h + 20) Object.assign(p, fresh(false));
+          ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l * 0.12, p.y - p.l);
+        }
+        ctx.stroke();
+      } else if (kind === "눈") {
+        ctx.fillStyle = snow;
+        for (const p of parts) {
+          p.p += dt; p.y += p.v * dt; p.x += Math.sin(p.p) * 18 * dt;
+          if (p.y > h + 10) Object.assign(p, fresh(false));
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+        }
+      }
+      const moving = parts.length || stars.length;
+      raf = moving && !still.matches && !document.hidden ? requestAnimationFrame(frame) : 0;
+    }
+    function apply() {
+      document.body.dataset.weather = picked.weather || "";
+      document.body.dataset.time = picked.time || "";
+      kind = picked.weather === "비" || picked.weather === "눈" ? picked.weather : "";
+      seed();
+      if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    }
+    window.addEventListener("resize", size);
+    window.addEventListener("epik:filters", apply);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !raf) { last = 0; raf = requestAnimationFrame(frame); } });
+    size(); apply();
+  }
+
   // A fader drawn in an SVG: `from` is the screen point of full volume, `to` of
   // silence (both in the SVG's own units). Drag anywhere on `el`, or use the keys.
   function bindFader(svg, { el, from, to, place }) {
@@ -337,18 +438,22 @@
 
   // ---------- motion engine ----------
   // phi is the tonearm angle in degrees (rest → leadIn → leadOut), lift runs 0..1.
-  function createEngine({ restPhi, leadIn, leadOut, onDraw, onRecord }) {
+  // fractionAt(phi): where on the record (0 outer groove … 1 inner) a needle at
+  // that angle sits, or null when it is off the record. fixedDrop keeps the arm
+  // where it was dropped while playing. swapMs is how long the sleeve animation
+  // covers the record when the song changes.
+  function createEngine({ restPhi, leadIn, leadOut, onDraw, onRecord, fractionAt, fixedDrop = false, swapMs = 0 }) {
     const RPM = 100 / 3;
     const FULL = RPM * 6; // degrees per second
-    const st = { phi: restPhi, phiTo: restPhi, lift: 0, liftTo: 0, turn: 0, omega: 0, motor: false, phase: "rest", wantPlay: false, sim: 0 };
+    const st = { phi: restPhi, phiTo: restPhi, lift: 0, liftTo: 0, turn: 0, omega: 0, motor: false, phase: "rest", wantPlay: false, sim: 0, fixPhi: null };
     let current = null, onRest = null, ended = false;
     let last = 0, frame = 0;
     const real = () => media.playable;
 
-    function setRecord(song) {
-      current = song; ended = false; st.sim = 0;
+    function setRecord(song, swap = false) {
+      current = song; ended = false; st.sim = 0; st.fixPhi = null;
       media.set(song);
-      onRecord && onRecord(song);
+      onRecord && onRecord(song, { swap });
       window.dispatchEvent(new CustomEvent("epik:record", { detail: song }));
     }
     function progress() {
@@ -380,9 +485,37 @@
       ended = false;
       if (real()) { if (media.duration) media.seek(f * media.duration); }
       else st.sim = f * SIM_LENGTH;
-      if (st.phase === "playing" || st.phase === "swinging") st.phiTo = grooveAt(f);
+      if ((st.phase === "playing" || st.phase === "swinging") && st.fixPhi == null) st.phiTo = grooveAt(f);
       kick(); emit();
       setTimeout(emit, 120);
+    }
+    function seekBy(seconds) {
+      const { t, total } = timeInfo();
+      if (total) seek((t + seconds) / total);
+    }
+
+    // ----- picking the arm up by hand -----
+    function grab() {
+      if (!current || st.phase === "held") return;
+      media.pause(); sfx.crackle(false);
+      if (st.lift < 0.5) sfx.play("lift");
+      onRest = null; st.phase = "held"; st.liftTo = 1;
+      kick(); emit();
+    }
+    function hold(phi) { st.phi = st.phiTo = phi; kick(); }
+    function drop(phi) {
+      if (st.phase !== "held") return;
+      const f = fractionAt ? fractionAt(phi) : null;
+      if (f == null) { // put back on the rest
+        st.wantPlay = false; st.phase = "returning"; st.phiTo = restPhi; kick(); emit();
+        return;
+      }
+      seek(f);
+      st.fixPhi = fixedDrop ? phi : null;
+      if (!st.motor) sfx.play("motor");
+      st.wantPlay = true; st.motor = true; st.phiTo = phi;
+      st.phase = "lowering"; st.liftTo = 0; ended = false;
+      kick(); emit();
     }
     window.addEventListener("epik:media-ended", () => { if (!ended && st.wantPlay) { ended = true; window.dispatchEvent(new Event("epik:ended")); } });
     window.addEventListener("epik:media-tick", () => { if (!frame) emit(); });
@@ -399,7 +532,7 @@
       st.lift = ease(st.lift, st.liftTo, 0.18);
       if (Math.abs(st.lift - st.liftTo) < 0.005) st.lift = st.liftTo;
       switch (st.phase) {
-        case "rising": if (near(st.lift, 1, 0.012)) { st.phase = "swinging"; st.phiTo = grooveAt(progress()); } break;
+        case "rising": if (near(st.lift, 1, 0.012)) { st.phase = "swinging"; st.phiTo = st.fixPhi != null ? st.fixPhi : grooveAt(progress()); } break;
         case "swinging": if (near(st.phi, st.phiTo, 0.4)) { st.phase = "lowering"; st.liftTo = 0; } break;
         case "lowering":
           if (near(st.lift, 0, 0.008) && st.omega > FULL * 0.9) {
@@ -413,9 +546,9 @@
             st.sim += dt;
             if (st.sim >= SIM_LENGTH && !ended) { ended = true; window.dispatchEvent(new Event("epik:ended")); }
           }
-          st.phiTo = grooveAt(progress());
+          st.phiTo = st.fixPhi != null ? st.fixPhi : grooveAt(progress());
           break;
-        case "leaving": if (near(st.lift, 1, 0.012)) { st.phase = "returning"; st.phiTo = restPhi; } break;
+        case "leaving": if (near(st.lift, 1, 0.012)) { st.phase = "returning"; st.phiTo = restPhi; st.fixPhi = null; } break;
         case "returning": if (near(st.phi, restPhi, 0.4)) { st.phase = "settling"; st.liftTo = 0; st.motor = false; } break;
         case "settling": if (near(st.lift, 0, 0.008)) { st.phase = "rest"; sfx.play("rest"); const f = onRest; onRest = null; if (f) f(); } break;
       }
@@ -447,15 +580,18 @@
     });
 
     const api = {
-      load(song, autoplay) {
-        if (st.phase === "rest") { setRecord(song); if (autoplay) startPlay(); emit(); kick(); return; }
-        stopPlay(() => { setRecord(song); if (autoplay) setTimeout(startPlay, 250); });
+      load(song, autoplay, { swap = true } = {}) {
+        const wait = swap ? Math.max(250, swapMs) : 250;
+        if (st.phase === "rest") { setRecord(song, swap); if (autoplay) setTimeout(startPlay, swap ? swapMs : 0); emit(); kick(); return; }
+        if (st.phase === "held") { st.phase = "returning"; st.phiTo = restPhi; st.wantPlay = false; }
+        stopPlay(() => { setRecord(song, swap); if (autoplay) setTimeout(startPlay, wait); });
       },
-      toggle, seek, isOn: () => st.wantPlay, current: () => current, state: st,
+      toggle, seek, seekBy, grab, hold, drop, isOn: () => st.wantPlay, current: () => current, state: st,
+      time: () => timeInfo(),
       refresh(song) {
         if (!current || song.id !== current.id) return;
         media.refresh(song);
-        onRecord && onRecord(song);
+        onRecord && onRecord(song, { swap: false });
       },
       debug: () => ({ phase: st.phase, phi: st.phi, lift: st.lift, omega: st.omega, mode: media.mode, t: media.time, dur: media.duration, vol: audio.volume }),
     };
@@ -535,6 +671,22 @@
   };
 
   // ---------- page wiring ----------
+  // Shareable links carry the filters and the song: #mood=설렘&weather=비&time=새벽&song=<youtube id>
+  function readHash() {
+    try {
+      const p = new URLSearchParams(location.hash.slice(1));
+      const out = {};
+      for (const key of Object.keys(FILTERS)) if (p.has(key)) { const v = p.get(key); if (v === "" || FILTERS[key].options.includes(v)) out[key] = v; }
+      const song = p.get("song");
+      return { filters: out, song: song ? SONGS.find((s) => s.yt === song) : null };
+    } catch (e) { return { filters: {}, song: null }; }
+  }
+  const fromLink = readHash();
+  Object.assign(picked, fromLink.filters);
+
+  // WMO weather codes from Open-Meteo → our four weather filters
+  const weatherOf = (code) => code <= 1 ? "맑음" : code <= 48 ? "흐림" : (code >= 71 && code <= 77) || code === 85 || code === 86 ? "눈" : "비";
+
   function mount({ engine, root = document, rowThumb = 100, nowThumb = 300, sound = "basic" }) {
     const q = (sel) => root.querySelector(sel);
     sfx.setTheme(sound);
@@ -551,53 +703,174 @@
     const nowEl = q("[data-epik=now]");
     const tp = q("[data-epik=transport]");
     const videoBox = q("[data-epik=video]");
+    const sidesEl = q("[data-epik=sides]");
+    const shareBtn = q("[data-epik=share]");
+    const toastEl = q("[data-epik=toast]");
     if (videoBox) media.mount(videoBox);
-    let queue = [];
+
+    let side = store.get("epik-side", "A");
+    const favs = new Set(store.get("epik-favs", []));
+    let shuffle = !!store.get("epik-shuffle", false);
+    let repeat = store.get("epik-repeat", "all"); // "off" | "all" | "one"
+    let queue = [], order = [], weatherNote = "";
+
+    let toastTimer = 0;
+    function toast(text) {
+      if (!toastEl) return;
+      toastEl.textContent = text; toastEl.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2400);
+    }
 
     const thumb = (s, size) => s.art
       ? '<img src="' + esc(s.art.replace("600x600", size + "x" + size)) + '" alt="' + esc((s.album || s.title) + " 앨범 커버") + '" loading="lazy">'
       : '<span class="ph" style="--h:' + s.hue + '">' + (s.missing ? "?" : "") + "</span>";
 
+    // ----- link in the address bar -----
+    function writeHash() {
+      const p = new URLSearchParams();
+      for (const key of Object.keys(FILTERS)) p.set(key, picked[key] || "");
+      const cur = engine.current();
+      if (cur && cur.yt) p.set("song", cur.yt);
+      try { history.replaceState(null, "", "#" + p.toString()); } catch (e) { /* file:// in some browsers */ }
+    }
+    function filtersChanged() {
+      store.set("epik-filters", picked);
+      writeHash();
+      window.dispatchEvent(new Event("epik:filters"));
+    }
+
+    // ----- filters -----
+    const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     function renderFilters() {
       filterRoot.innerHTML = Object.entries(FILTERS).map(([key, f]) =>
         '<fieldset class="fl-group"><legend>' + f.label + '</legend><div class="fl-chips">' +
         ["전체", ...f.options].map((o) => {
           const val = o === "전체" ? "" : o;
           return '<button type="button" class="chip" data-key="' + key + '" data-val="' + val + '" aria-pressed="' + ((picked[key] || "") === val) + '">' + o + "</button>";
-        }).join("") + "</div></fieldset>").join("");
+        }).join("") +
+        (key === "weather" ? '<button type="button" class="chip chip-auto" data-auto="weather" title="현재 위치의 날씨로 고르기">' + PIN + "<span>지금 날씨</span></button>" : "") +
+        "</div>" + (key === "weather" && weatherNote ? '<p class="fl-note">' + esc(weatherNote) + "</p>" : "") + "</fieldset>").join("");
     }
     filterRoot.addEventListener("click", (e) => {
+      const auto = e.target.closest("[data-auto]");
+      if (auto) { sfx.play("chip"); detectWeather(true); return; }
       const b = e.target.closest(".chip"); if (!b) return; sfx.play("chip");
       picked[b.dataset.key] = b.dataset.val;
-      store.set("epik-filters", picked);
-      renderFilters(); renderList();
+      if (b.dataset.key === "weather") weatherNote = "";
+      renderFilters(); renderList(); filtersChanged();
     });
 
+    // ----- current weather (Open-Meteo, no key; asks for location only on click) -----
+    async function detectWeather(asked) {
+      if (!navigator.geolocation) { if (asked) toast("이 브라우저에서는 위치를 쓸 수 없어요"); return; }
+      if (asked) { weatherNote = "현재 위치의 날씨를 확인하는 중…"; renderFilters(); }
+      try {
+        const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 9000, maximumAge: 30 * 60 * 1000 }));
+        const lat = pos.coords.latitude.toFixed(2), lon = pos.coords.longitude.toFixed(2);
+        const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=weather_code,temperature_2m");
+        const data = await r.json();
+        const code = data.current.weather_code, temp = Math.round(data.current.temperature_2m);
+        picked.weather = weatherOf(code);
+        weatherNote = "지금 계신 곳: " + picked.weather + " · " + temp + "°C";
+        store.set("epik-weather-auto", true);
+        renderFilters(); renderList(); filtersChanged();
+      } catch (err) {
+        weatherNote = "";
+        renderFilters();
+        if (asked) toast(err && err.code === 1 ? "위치 권한이 없어 날씨를 가져오지 못했어요" : "날씨를 가져오지 못했어요. 잠시 뒤 다시 눌러 주세요");
+      }
+    }
+    // refresh silently on later visits once the visitor has allowed it
+    if (store.get("epik-weather-auto", false) && !fromLink.filters.weather && navigator.permissions) {
+      navigator.permissions.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") detectWeather(false); }).catch(() => {});
+    }
+
+    // ----- sides: A = recommended by filters, B = favourites -----
+    const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>';
+    function renderSides() {
+      if (!sidesEl) return;
+      sidesEl.innerHTML =
+        '<button type="button" role="tab" data-side="A" aria-selected="' + (side === "A") + '">Side A · 추천</button>' +
+        '<button type="button" role="tab" data-side="B" aria-selected="' + (side === "B") + '">Side B · 즐겨찾기 <span class="n">' + favs.size + "</span></button>";
+    }
+    if (sidesEl) sidesEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-side]"); if (!b || b.dataset.side === side) return;
+      sfx.play("chip"); side = b.dataset.side; store.set("epik-side", side);
+      renderSides(); renderList();
+    });
+    function rows() {
+      if (side === "B") return SONGS.filter((s) => favs.has(s.title)).map((s) => ({ s, hit: 0, of: 0 }));
+      return scored();
+    }
     function renderList() {
-      const rows = scored();
+      const list = rows();
       const cur = engine.current();
-      queue = rows.map((r) => r.s);
-      titleEl.textContent = playlistName();
-      countEl.textContent = rows.length + "곡";
-      listRoot.innerHTML = rows.map((r, i) => {
-        const s = r.s;
-        const pips = r.of ? '<span class="pips" role="img" aria-label="필터 ' + r.of + "개 중 " + r.hit + '개 일치">' + Array.from({ length: r.of }, (_, j) => "<i" + (j < r.hit ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
-        return '<li><button type="button" class="track" data-id="' + s.id + '" aria-current="' + !!(cur && cur.id === s.id) + '">' +
-          '<span class="no">' + String(i + 1).padStart(2, "0") + "</span>" +
-          '<span class="th">' + thumb(s, rowThumb) + "</span>" +
-          '<span class="meta"><span class="t">' + esc(s.title) + '</span><span class="a">' +
-          esc(s.album ? s.album + (s.year ? " · " + s.year : "") : s.missing ? "미리듣기를 찾지 못함" : "앨범 정보 불러오는 중") + "</span></span>" +
-          pips + "</button></li>";
-      }).join("");
-      if (!cur && queue[0]) engine.load(queue[0], false);
+      queue = list.map((r) => r.s);
+      makeOrder();
+      titleEl.textContent = side === "B" ? "즐겨찾기" : playlistName();
+      countEl.textContent = list.length + "곡";
+      if (side === "B" && !list.length) {
+        listRoot.innerHTML = '<li class="empty">곡 옆의 하트를 누르면 여기에 모입니다. 여기 곡들은 필터와 상관없이 언제든 들을 수 있어요.</li>';
+      } else {
+        listRoot.innerHTML = list.map((r, i) => {
+          const s = r.s, fav = favs.has(s.title);
+          const pips = r.of ? '<span class="pips" role="img" aria-label="필터 ' + r.of + "개 중 " + r.hit + '개 일치">' + Array.from({ length: r.of }, (_, j) => "<i" + (j < r.hit ? ' class="on"' : "") + "></i>").join("") + "</span>" : "<span></span>";
+          return '<li class="row"><button type="button" class="track" data-id="' + s.id + '" aria-current="' + !!(cur && cur.id === s.id) + '">' +
+            '<span class="no">' + String(i + 1).padStart(2, "0") + "</span>" +
+            '<span class="th">' + thumb(s, rowThumb) + "</span>" +
+            '<span class="meta"><span class="t">' + esc(s.title) + '</span><span class="a">' +
+            esc(s.album ? s.album + (s.year ? " · " + s.year : "") : s.missing ? "미리듣기를 찾지 못함" : "앨범 정보 불러오는 중") + "</span></span>" +
+            pips + "</button>" +
+            '<button type="button" class="fav" data-fav="' + s.id + '" aria-pressed="' + fav + '" aria-label="' + esc(s.title) + (fav ? " 즐겨찾기에서 빼기" : " 즐겨찾기에 넣기") + '">' + HEART + "</button></li>";
+        }).join("");
+      }
+      if (!cur) {
+        const first = fromLink.song || queue[0] || scored()[0] && scored()[0].s;
+        if (first) engine.load(first, false);
+      }
     }
     listRoot.addEventListener("click", (e) => {
+      const f = e.target.closest("[data-fav]");
+      if (f) {
+        const s = SONGS[+f.dataset.fav];
+        if (favs.has(s.title)) favs.delete(s.title); else favs.add(s.title);
+        store.set("epik-favs", [...favs]);
+        sfx.play(favs.has(s.title) ? "chip" : "tick");
+        renderSides(); renderList();
+        const again = listRoot.querySelector('[data-fav="' + s.id + '"]');
+        if (again) again.focus();
+        return;
+      }
       const b = e.target.closest(".track"); if (!b) return;
       const s = SONGS[+b.dataset.id];
       const cur = engine.current();
       if (cur && cur.id === s.id) engine.toggle(); else { sfx.play("click"); engine.load(s, true); }
     });
 
+    // ----- play order: shuffle and repeat -----
+    function makeOrder() {
+      order = queue.slice();
+      if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    }
+    function step(dir, auto) {
+      const cur = engine.current();
+      if (!order.length) return;
+      if (auto && repeat === "one" && cur) { engine.load(cur, true, { swap: false }); return; }
+      let i = order.findIndex((s) => cur && s.id === cur.id);
+      if (i < 0) i = dir > 0 ? -1 : 0;
+      let n = i + dir;
+      if (n >= order.length) { if (auto && repeat === "off") { engine.toggle(); return; } n = 0; }
+      if (n < 0) n = order.length - 1;
+      engine.load(order[n], auto || engine.isOn());
+    }
+    function prev() {
+      const { t } = engine.time();
+      if (t > 3) { engine.seek(0); return; }
+      step(-1, false);
+    }
+    window.addEventListener("epik:ended", () => { if (engine.isOn()) step(1, true); });
+
+    // ----- now playing -----
     function renderNow() {
       const cur = engine.current();
       if (!cur) { nowEl.innerHTML = ""; return; }
@@ -613,27 +886,44 @@
     window.addEventListener("epik:media-source", renderNow);
     window.addEventListener("epik:record", () => {
       renderNow();
+      writeHash();
       const cur = engine.current();
       listRoot.querySelectorAll(".track").forEach((b) => b.setAttribute("aria-current", String(!!cur && +b.dataset.id === cur.id)));
     });
-    window.addEventListener("epik:ended", () => {
-      if (!engine.isOn()) return;
-      const cur = engine.current();
-      const i = queue.findIndex((s) => cur && s.id === cur.id);
-      const next = queue[(i + 1) % queue.length];
-      if (next) engine.load(next, true);
+
+    // ----- share -----
+    if (shareBtn) shareBtn.addEventListener("click", async () => {
+      sfx.play("chip");
+      writeHash();
+      const url = location.href;
+      try { await navigator.clipboard.writeText(url); toast("링크를 복사했어요. 같은 필터와 곡으로 열립니다"); }
+      catch (e) { window.prompt("이 링크를 복사하세요", url); }
     });
 
-    // ----- play bar and volume -----
+    // ----- play bar, track buttons and volume -----
+    const IC = {
+      prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h2.4v12H7zM19 6v12l-8.5-6z"/></svg>',
+      next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6H17v12h-2.4zM5 6l8.5 6L5 18z"/></svg>',
+      shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-line" d="M4 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1 1.6 2.3 2.6 4.3 2.6H20M4 17h3.5c1.5 0 2.5-.6 3.3-1.5M14.2 8.5C15 7.6 16 7 17.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg>',
+      repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-line" d="M5 11V9.5A2.5 2.5 0 0 1 7.5 7H18M15.5 4.5 18 7l-2.5 2.5M19 13v1.5a2.5 2.5 0 0 1-2.5 2.5H6M8.5 19.5 6 17l2.5-2.5"/></svg>',
+    };
     if (tp) {
       tp.innerHTML =
-        '<button type="button" class="tp-play" aria-label="재생">' + ICON.play + "</button>" +
+        '<div class="tp-main">' +
+        '<button type="button" class="tp-btn tp-shuffle" aria-label="셔플" title="셔플 (S)">' + IC.shuffle + "</button>" +
+        '<button type="button" class="tp-btn tp-prev" aria-label="이전 곡" title="이전 곡 (Shift+←)">' + IC.prev + "</button>" +
+        '<button type="button" class="tp-play" aria-label="재생" title="재생 / 정지 (Space)">' + ICON.play + "</button>" +
+        '<button type="button" class="tp-btn tp-next" aria-label="다음 곡" title="다음 곡 (Shift+→)">' + IC.next + "</button>" +
+        '<button type="button" class="tp-btn tp-repeat" aria-label="반복" title="반복 (R)">' + IC.repeat + '<span class="tp-one">1</span></button>' +
+        "</div>" +
         '<div class="tp-bar"><span class="tp-time" data-tp="cur">0:00</span>' +
-        '<input type="range" class="tp-seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치">' +
+        '<input type="range" class="tp-seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치" title="←/→ 10초 이동">' +
         '<span class="tp-time" data-tp="dur">0:30</span></div>' +
-        '<div class="tp-vol"><button type="button" class="tp-mute" aria-label="음소거">' + ICON.vol2 + "</button>" +
+        '<div class="tp-vol"><button type="button" class="tp-mute" aria-label="음소거" title="음소거 (M)">' + ICON.vol2 + "</button>" +
         '<input type="range" class="tp-volume" min="0" max="100" step="1" aria-label="음량"><span class="tp-time tp-pct" data-tp="pct"></span></div>';
       const playBtn = tp.querySelector(".tp-play");
+      const shuffleBtn = tp.querySelector(".tp-shuffle");
+      const repeatBtn = tp.querySelector(".tp-repeat");
       const seekEl = tp.querySelector(".tp-seek");
       const curEl = tp.querySelector('[data-tp="cur"]');
       const durEl = tp.querySelector('[data-tp="dur"]');
@@ -642,7 +932,22 @@
       const pctEl = tp.querySelector('[data-tp="pct"]');
       let dragging = false, total = SIM_LENGTH, wasOn = null;
 
+      const REPEAT_LABEL = { off: "반복 안 함", all: "전체 반복", one: "한 곡 반복" };
+      function paintModes() {
+        shuffleBtn.setAttribute("aria-pressed", String(shuffle));
+        repeatBtn.dataset.mode = repeat;
+        repeatBtn.setAttribute("aria-pressed", String(repeat !== "off"));
+        repeatBtn.setAttribute("aria-label", REPEAT_LABEL[repeat]);
+      }
+      function toggleShuffle() { shuffle = !shuffle; store.set("epik-shuffle", shuffle); makeOrder(); paintModes(); sfx.play("chip"); toast(shuffle ? "셔플 켬" : "셔플 끔"); }
+      function cycleRepeat() { repeat = repeat === "all" ? "one" : repeat === "one" ? "off" : "all"; store.set("epik-repeat", repeat); paintModes(); sfx.play("chip"); toast(REPEAT_LABEL[repeat]); }
+      paintModes();
+
       playBtn.addEventListener("click", () => engine.toggle());
+      tp.querySelector(".tp-prev").addEventListener("click", () => { sfx.play("click"); prev(); });
+      tp.querySelector(".tp-next").addEventListener("click", () => { sfx.play("click"); step(1, false); });
+      shuffleBtn.addEventListener("click", toggleShuffle);
+      repeatBtn.addEventListener("click", cycleRepeat);
       seekEl.addEventListener("pointerdown", () => { dragging = true; });
       seekEl.addEventListener("input", () => {
         dragging = true;
@@ -662,11 +967,12 @@
         muteBtn.setAttribute("aria-label", audio.muted ? "음소거 해제" : "음소거");
         muteBtn.setAttribute("aria-pressed", String(audio.muted));
       }
-      volEl.addEventListener("input", () => setVolume(volEl.value / 100));
-      muteBtn.addEventListener("click", () => { sfx.play("click");
+      const toggleMute = () => {
         if (audio.volume === 0) setVolume(0.5, { mute: false });
         else setVolume(audio.volume, { mute: !audio.muted });
-      });
+      };
+      volEl.addEventListener("input", () => setVolume(volEl.value / 100));
+      muteBtn.addEventListener("click", () => { sfx.play("click"); toggleMute(); });
       window.addEventListener("epik:volume", paintVolume);
       paintVolume();
 
@@ -687,11 +993,27 @@
           seekEl.setAttribute("aria-valuetext", fmt(d.t) + " / " + fmt(total));
         }
       });
+
+      // ----- keyboard shortcuts -----
+      document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        const typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+        if (typing) return;
+        const onControl = t && t.closest && t.closest("button, a, [role=slider], [role=button], [role=tab]");
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (key === " " && !onControl) { e.preventDefault(); engine.toggle(); }
+        else if (key === "ArrowRight" && !onControl) { e.preventDefault(); if (e.shiftKey) { sfx.play("click"); step(1, false); } else engine.seekBy(10); }
+        else if (key === "ArrowLeft" && !onControl) { e.preventDefault(); if (e.shiftKey) { sfx.play("click"); prev(); } else engine.seekBy(-10); }
+        else if (key === "m") { sfx.play("click"); toggleMute(); }
+        else if (key === "s") toggleShuffle();
+        else if (key === "r") cycleRepeat();
+      });
     }
 
     async function hydrate() {
-      const order = [...new Set([...scored().map((r) => r.s), ...SONGS])];
-      for (const s of order) {
+      const firstOrder = [...new Set([...(fromLink.song ? [fromLink.song] : []), ...scored().map((r) => r.s), ...SONGS])];
+      for (const s of firstOrder) {
         if (s.art || s.missing) continue;
         try { Object.assign(s, await lookup(s)); } catch (e) { s.missing = true; }
         engine.refresh(s);
@@ -701,9 +1023,12 @@
       }
     }
     renderFilters();
+    renderSides();
     renderList();
+    writeHash();
+    window.dispatchEvent(new Event("epik:filters"));
     hydrate();
   }
 
-  window.EPIK = { SONGS, FILTERS, audio, media, sfx, setVolume, bindFader, onPress, createEngine, mount, fmt, store, still };
+  window.EPIK = { SONGS, FILTERS, picked, audio, media, sfx, setVolume, bindFader, onPress, bindArm, backdrop, createEngine, mount, fmt, store, still };
 })();
