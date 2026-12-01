@@ -3,6 +3,8 @@
 기분 · 날씨 · 시간대를 고르면 에픽하이 곡으로 플레이리스트를 만들고, 턴테이블 위 LP로 들려주는 웹페이지입니다.
 같은 기능을 두 가지 디자인으로 만들었습니다.
 
+**바로 열기**: https://bakkssi.github.io/EPIK_playlist_LP/
+
 | Basic | Frutiger Aero |
 |---|---|
 | ![Basic 스타일](docs/basic.png) | ![Frutiger Aero 스타일](docs/aero.png) |
