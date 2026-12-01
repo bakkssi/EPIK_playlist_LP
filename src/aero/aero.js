@@ -57,11 +57,8 @@
       if (lcd.textContent !== text) lcd.textContent = text;
     },
   });
-  const onKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); engine.toggle(); } };
-  arm.addEventListener("click", engine.toggle);
-  arm.addEventListener("keydown", onKey);
-  power.addEventListener("click", engine.toggle);
-  power.addEventListener("keydown", onKey);
+  EPIK.onPress(arm, engine.toggle);
+  EPIK.onPress(power, engine.toggle);
   window.LP = engine;
   EPIK.mount({ engine, rowThumb: 100, nowThumb: 200, sound: "aero" });
 

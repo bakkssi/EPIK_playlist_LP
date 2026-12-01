@@ -272,6 +272,26 @@
   })();
   window.addEventListener("epik:volume", () => sfx.volume());
 
+  // A press on a part that is redrawn while it moves (the tonearm). A plain
+  // `click` is lost when the pressed element is replaced before the button is
+  // released, so capture the pointer on the persistent group and act on release.
+  function onPress(el, fn) {
+    let down = null;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    });
+    el.addEventListener("pointerup", (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      down = null;
+      if (moved < 12) fn();
+    });
+    el.addEventListener("pointercancel", () => { down = null; });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+  }
+
   // A fader drawn in an SVG: `from` is the screen point of full volume, `to` of
   // silence (both in the SVG's own units). Drag anywhere on `el`, or use the keys.
   function bindFader(svg, { el, from, to, place }) {
@@ -685,5 +705,5 @@
     hydrate();
   }
 
-  window.EPIK = { SONGS, FILTERS, audio, media, sfx, setVolume, bindFader, createEngine, mount, fmt, store, still };
+  window.EPIK = { SONGS, FILTERS, audio, media, sfx, setVolume, bindFader, onPress, createEngine, mount, fmt, store, still };
 })();

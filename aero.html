@@ -624,6 +624,26 @@ aside.panel{padding:20px;display:grid;gap:18px;min-width:0}
   })();
   window.addEventListener("epik:volume", () => sfx.volume());
 
+  // A press on a part that is redrawn while it moves (the tonearm). A plain
+  // `click` is lost when the pressed element is replaced before the button is
+  // released, so capture the pointer on the persistent group and act on release.
+  function onPress(el, fn) {
+    let down = null;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    });
+    el.addEventListener("pointerup", (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      down = null;
+      if (moved < 12) fn();
+    });
+    el.addEventListener("pointercancel", () => { down = null; });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+  }
+
   // A fader drawn in an SVG: `from` is the screen point of full volume, `to` of
   // silence (both in the SVG's own units). Drag anywhere on `el`, or use the keys.
   function bindFader(svg, { el, from, to, place }) {
@@ -1037,7 +1057,7 @@ aside.panel{padding:20px;display:grid;gap:18px;min-width:0}
     hydrate();
   }
 
-  window.EPIK = { SONGS, FILTERS, audio, media, sfx, setVolume, bindFader, createEngine, mount, fmt, store, still };
+  window.EPIK = { SONGS, FILTERS, audio, media, sfx, setVolume, bindFader, onPress, createEngine, mount, fmt, store, still };
 })();
 </script>
 <script>const DECK = {"W":640,"H":470,"C":[236,214],"PLATTER_R":172,"REC_R":157,"LABEL_R":52,"PV":[522,92],"L":286,"REST_PHI":90,"REST":[522,297.91999999999996],"FADER":{"x":589,"y0":252,"y1":370,"rest":311}};
@@ -1100,11 +1120,8 @@ aside.panel{padding:20px;display:grid;gap:18px;min-width:0}
       if (lcd.textContent !== text) lcd.textContent = text;
     },
   });
-  const onKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); engine.toggle(); } };
-  arm.addEventListener("click", engine.toggle);
-  arm.addEventListener("keydown", onKey);
-  power.addEventListener("click", engine.toggle);
-  power.addEventListener("keydown", onKey);
+  EPIK.onPress(arm, engine.toggle);
+  EPIK.onPress(power, engine.toggle);
   window.LP = engine;
   EPIK.mount({ engine, rowThumb: 100, nowThumb: 200, sound: "aero" });
 

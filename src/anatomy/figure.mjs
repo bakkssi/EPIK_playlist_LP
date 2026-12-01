@@ -332,9 +332,8 @@ const engine = EPIK.createEngine({
     if (readout.textContent !== text) readout.textContent = text;
   },
 });
-armFront.addEventListener("click", engine.toggle);
-armFront.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); engine.toggle(); } });
-startEl.addEventListener("click", engine.toggle);
+EPIK.onPress(armFront, engine.toggle);
+EPIK.onPress(startEl, engine.toggle);
 window.LP = engine;
 EPIK.mount({ engine, rowThumb: 100, nowThumb: 200 });
 
