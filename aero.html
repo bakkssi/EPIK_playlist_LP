@@ -1,0 +1,1139 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EPIK LP · Frutiger Aero</title>
+<meta name="description" content="기분, 날씨, 시간대에 맞춰 에픽하이 플레이리스트를 골라 주는 LP 턴테이블 페이지">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>/* Frutiger Aero style: sky, bubbles, glossy glass panels, aqua orbs.
+   A deliberately single (light, daytime) theme — the look is the sky.
+   Layout: glass deck card left, glass filter + playlist panel right; stacks below 920px. */
+:root{
+  --sky-top:#0b7fd6;--sky-mid:#4fb8f0;--sky-low:#bfe8ff;--horizon:#f1fbff;
+  --grass-1:#8fe04f;--grass-2:#2f9e2a;
+  --ink:#0b3658;--ink-soft:#2f5f82;--ink-faint:#6f93ad;
+  --glass:rgba(255,255,255,.38);--glass-strong:rgba(255,255,255,.62);--glass-line:rgba(255,255,255,.85);
+  --aqua-1:#8be3ff;--aqua-2:#22a6e8;--aqua-3:#0a6aa3;
+  --lime-1:#d9ffb0;--lime-2:#5fd02a;
+  --shadow:0 18px 40px -18px rgba(5,60,110,.55),0 2px 6px rgba(5,60,110,.18);
+  --display:"Segoe UI","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --body:"Segoe UI","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--sky-low)}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.6 var(--body);-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(60vw 40vw at 12% -8%,rgba(255,255,255,.9),rgba(255,255,255,0) 60%),
+    radial-gradient(40vw 18vw at 78% 18%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),
+    radial-gradient(30vw 12vw at 30% 32%,rgba(255,255,255,.45),rgba(255,255,255,0) 70%),
+    linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 34%,var(--sky-low) 72%,var(--horizon) 100%);
+  background-attachment:fixed;overflow-x:hidden}
+a{color:var(--aqua-3)}
+.ae-sun{position:fixed;left:-6vw;top:-8vw;width:34vw;height:34vw;border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(circle,rgba(255,255,255,.95) 0 8%,rgba(255,255,240,.55) 18%,rgba(255,255,255,0) 60%)}
+.ae-flare{position:fixed;left:18vw;top:14vw;width:90px;height:90px;border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(circle,rgba(180,255,200,.35),rgba(140,220,255,.15) 50%,transparent 70%)}
+.ae-hills{position:fixed;left:0;right:0;bottom:0;height:22vh;min-height:120px;pointer-events:none;z-index:0}
+.ae-hills svg{width:100%;height:100%;display:block}
+.ae-bubbles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.ae-bubbles span{position:absolute;left:var(--x);bottom:-80px;width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 10%,rgba(255,255,255,.18) 26%,rgba(160,230,255,.12) 60%,rgba(255,255,255,.55) 72%,rgba(255,255,255,0) 74%);
+  animation:ae-rise var(--d) linear infinite;animation-delay:var(--delay)}
+@keyframes ae-rise{0%{transform:translate(0,0)}50%{transform:translate(var(--drift),-55vh)}100%{transform:translate(0,-115vh)}}
+
+.wrap{position:relative;z-index:1;max-width:1220px;margin:0 auto;padding-block:32px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 32px;margin-bottom:26px}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.08em;color:var(--ink-soft)}
+header .eyebrow{color:#e9f8ff;text-shadow:0 1px 2px rgba(0,60,110,.4)}
+h1{margin:8px 0 0;font:700 clamp(34px,5vw,54px)/1.05 var(--display);letter-spacing:-.02em;color:#fff;text-wrap:balance;
+  text-shadow:0 1px 0 rgba(255,255,255,.6),0 2px 10px rgba(0,90,170,.45),0 0 28px rgba(140,230,255,.8)}
+h1 .glossy{background:linear-gradient(180deg,#ffffff 0 50%,#d6f4ff 54% 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 3px rgba(0,70,140,.55)) drop-shadow(0 0 14px rgba(120,220,255,.7))}
+.lede{margin:0;max-width:46ch;color:#f4fbff;text-shadow:0 1px 3px rgba(0,60,110,.45)}
+.head-right{display:grid;gap:12px;justify-items:end}
+@media (max-width:720px){.head-right{justify-items:start}}
+
+/* glass */
+.glass{position:relative;background:var(--glass);border:1px solid var(--glass-line);border-radius:22px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.glass::before{content:"";position:absolute;inset:1px 1px 52% 1px;border-radius:21px 21px 40% 40%/21px 21px 14px 14px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0))}
+.glass>*{position:relative}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start}
+@media (max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.deck-card{padding:18px}
+.ae-deck{display:block;width:100%;height:auto}
+.deck-hint{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 6px 0;font-size:12.5px;color:var(--ink-soft)}
+
+/* deck parts */
+.ae-brand{font:800 20px var(--display);fill:#1683c2;letter-spacing:.02em}
+.ae-brand-thin{font-weight:400;fill:#5aa9d6}
+.ae-grooves circle{fill:none;stroke:#ffffff;stroke-opacity:.05;stroke-width:.7}
+.ae-gaps circle{fill:none;stroke:#bfe9ff;stroke-opacity:.14;stroke-width:1.4}
+.ae-strobe circle{fill:#6f8ca3}
+.ae-label-ground{fill:hsl(200 60% 55%)}
+.ae-label-text{fill:#fff;font:700 11px var(--display)}
+.ae-glow-ring{opacity:.08;transition:opacity .6s}
+.ae-deck[data-on] .ae-glow-ring{opacity:.95}
+.ae-deck[data-on] .ae-strobe circle{fill:#2fc4ff}
+.ae-pill{fill:#fff;stroke:#8fbfe0}
+.ae-pill.on{fill:url(#ae-shell);stroke:#0b6aa0}
+.ae-speed text{font:700 12px var(--display);fill:#1f5f88}
+.ae-speed rect.on+text{fill:#fff}
+.ae-lcd text{font:600 15px "Consolas","Segoe UI",monospace;fill:#7fe3ff;letter-spacing:.06em}
+.ae-deck[data-on] .ae-lcd text{fill:#b8f4ff;filter:drop-shadow(0 0 3px #3fd0ff)}
+.ae-power{cursor:pointer;outline:none}
+.ae-deck[data-on] .ae-orb{fill:url(#ae-orb-on)}
+.ae-power:focus-visible .ae-orb,.ae-arm:focus-visible rect{stroke:#ff9d2e;stroke-width:2.5}
+.ae-arm{cursor:pointer;outline:none}
+.ae-hit{fill:none;stroke:transparent;stroke-width:34;stroke-linecap:round;pointer-events:stroke}
+.ae-arm:hover rect:first-of-type,.ae-arm:hover g rect:first-child{filter:brightness(1.08)}
+.ae-arm-shadow{fill:#05406a}
+
+/* now playing */
+.now{display:flex;gap:16px;align-items:center;margin-top:16px;padding:14px;min-height:104px}
+.now-art{flex:none;width:84px;height:84px;border-radius:14px;overflow:hidden;box-shadow:0 6px 16px -6px rgba(5,60,110,.6),0 0 0 2px #fff}
+.now-art img,.now-art .ph{width:100%;height:100%;display:block;object-fit:cover}
+.now-meta{display:grid;gap:2px;min-width:0}
+.now-meta strong{font:700 19px/1.3 var(--display);color:var(--ink)}
+.now-meta>span:not(.eyebrow){color:var(--ink-soft)}
+.now-meta .hint{font-size:12.5px;color:var(--ink-faint)}
+
+/* transport: WMP-style orb, glossy capsule sliders */
+.tp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;margin-top:16px;padding:12px 18px 12px 12px}
+.tp button{appearance:none;border:0;background:transparent;cursor:pointer;padding:0;display:grid;place-items:center;color:var(--aqua-3)}
+.tp svg{width:20px;height:20px;fill:currentColor}
+.tp .ic-line{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.tp-play{width:56px;height:56px;border-radius:50%;color:#fff!important;position:relative;
+  background:radial-gradient(circle at 50% 78%,var(--aqua-1),var(--aqua-2) 45%,#053d66 100%);
+  box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(11,106,163,.35),0 6px 14px -4px rgba(5,60,110,.7),inset 0 -6px 12px rgba(160,240,255,.5)}
+.tp-play::before{content:"";position:absolute;left:9px;right:9px;top:4px;height:44%;border-radius:50% 50% 45% 45%;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.1))}
+.tp-play svg{position:relative;width:24px;height:24px;filter:drop-shadow(0 1px 1px rgba(0,40,80,.5))}
+.tp-play:hover{box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(11,106,163,.35),0 0 22px 4px rgba(80,210,255,.85),inset 0 -6px 12px rgba(160,240,255,.5)}
+.tp[data-playing] .tp-play{background:radial-gradient(circle at 50% 78%,var(--lime-1),var(--lime-2) 45%,#15620c 100%)}
+.tp-bar,.tp-vol{display:flex;align-items:center;gap:10px;min-width:0}
+.tp-time{font:600 12px/1 var(--body);color:var(--ink-soft);font-variant-numeric:tabular-nums;min-width:32px}
+.tp-pct{min-width:36px;text-align:right}
+.tp-mute{width:32px;height:32px;border-radius:50%;background:linear-gradient(180deg,#fff,#d8eefb)!important;box-shadow:0 0 0 1px #9fcbe8,inset 0 1px 0 #fff}
+.tp input[type=range]{--p:0;appearance:none;-webkit-appearance:none;background:transparent;height:26px;margin:0;cursor:pointer;min-width:0}
+.tp-seek{flex:1}
+.tp-volume{width:100px}
+.tp input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:6px;box-shadow:inset 0 1px 3px rgba(5,60,110,.45),0 1px 0 #fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),linear-gradient(90deg,var(--aqua-2) calc(var(--p)*100%),rgba(255,255,255,.65) 0)}
+.tp input[type=range]::-moz-range-track{height:10px;border-radius:6px;box-shadow:inset 0 1px 3px rgba(5,60,110,.45),0 1px 0 #fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),linear-gradient(90deg,var(--aqua-2) calc(var(--p)*100%),rgba(255,255,255,.65) 0)}
+.tp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-5px;border-radius:50%;
+  background:radial-gradient(circle at 40% 30%,#fff 0 22%,#bfeaff 45%,#2aa7e6 100%);box-shadow:0 0 0 1.5px #fff,0 2px 6px rgba(5,60,110,.55)}
+.tp input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;
+  background:radial-gradient(circle at 40% 30%,#fff 0 22%,#bfeaff 45%,#2aa7e6 100%);box-shadow:0 0 0 1.5px #fff,0 2px 6px rgba(5,60,110,.55)}
+.tp input[type=range]:focus-visible,.tp button:focus-visible,.chip:focus-visible,.track:focus-visible,.switch a:focus-visible{outline:3px solid #ff9d2e;outline-offset:2px}
+@media (max-width:560px){.tp{grid-template-columns:auto minmax(0,1fr)}.tp-vol{grid-column:1/-1}.tp-volume{flex:1}}
+
+/* panel: filters + playlist */
+aside.panel{padding:20px;display:grid;gap:18px;min-width:0}
+#filters{display:grid;gap:12px}
+.fl-group{border:0;margin:0;padding:0;display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:start}
+.fl-group legend{float:left;padding:8px 0 0;font:700 12.5px/1 var(--body);color:var(--ink-soft)}
+.fl-chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{appearance:none;border:0;cursor:pointer;font:600 13.5px/1 var(--body);padding:9px 15px;border-radius:999px;color:var(--ink);
+  background:linear-gradient(180deg,#ffffff 0%,#f1f9ff 48%,#d9eefb 52%,#eaf6fe 100%);
+  box-shadow:0 0 0 1px #a9d3ee,0 2px 4px -1px rgba(5,60,110,.3),inset 0 1px 0 #fff;transition:filter .15s,box-shadow .15s}
+.chip:hover{box-shadow:0 0 0 1px #5ab8e8,0 0 12px rgba(80,200,255,.6),inset 0 1px 0 #fff}
+.chip[aria-pressed="true"]{color:#fff;text-shadow:0 1px 1px rgba(0,50,90,.5);
+  background:linear-gradient(180deg,#a6ecff 0%,#38b6f0 48%,#1592d6 52%,#2fb4ef 100%);
+  box-shadow:0 0 0 1px #0b6aa3,0 0 14px rgba(60,190,255,.7),inset 0 1px 0 rgba(255,255,255,.8)}
+.pl-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid rgba(255,255,255,.8)}
+.pl-head h2{margin:4px 0 0;font:700 21px/1.3 var(--display);color:var(--ink);text-wrap:balance}
+.pl-head .count{font-weight:700;font-size:12.5px;color:#fff;background:linear-gradient(180deg,#7fd6ff,#1592d6);border-radius:999px;padding:4px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+#playlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.track{appearance:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;display:grid;grid-template-columns:22px 52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:7px 12px 7px 8px;border-radius:14px;
+  background:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(255,255,255,.6)}
+.track:hover{background:rgba(255,255,255,.6)}
+.track[aria-current="true"]{background:linear-gradient(180deg,rgba(200,240,255,.95),rgba(120,205,250,.7));box-shadow:0 0 0 1.5px #2aa7e6,0 0 18px rgba(60,190,255,.55),inset 0 1px 0 #fff}
+.track .no{font:700 12px/1 var(--body);color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.track .th{width:52px;height:52px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff,0 3px 8px -3px rgba(5,60,110,.6)}
+.track .th img,.th .ph{width:100%;height:100%;display:block;object-fit:cover}
+.ph{background:radial-gradient(circle,#fff 0 8%,hsl(var(--h) 60% 55%) 9% 32%,#10161d 33%);display:grid!important;place-items:center;color:#fff;font-weight:700}
+.track .meta{display:grid;min-width:0}
+.track .t{font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track .a{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pips{display:flex;gap:4px}
+.pips i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px #9fcbe8}
+.pips i.on{background:radial-gradient(circle at 40% 30%,#fff 0 18%,var(--lime-2) 60%,#2a8a14);box-shadow:0 0 6px rgba(120,220,60,.7)}
+
+/* style switcher */
+.switch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.35);box-shadow:inset 0 1px 3px rgba(5,60,110,.35),0 1px 0 rgba(255,255,255,.7)}
+.switch a{padding:7px 14px;border-radius:999px;font:700 12.5px/1 var(--body);text-decoration:none;color:#f4fbff;text-shadow:0 1px 2px rgba(0,60,110,.45)}
+.switch a[aria-current="page"]{color:var(--ink);text-shadow:none;background:linear-gradient(180deg,#fff,#dff2fd);box-shadow:0 1px 3px rgba(5,60,110,.35),inset 0 1px 0 #fff}
+.foot{margin-top:28px;font-size:12.5px;color:var(--ink-soft);max-width:70ch}
+@media (max-width:560px){.fl-group{grid-template-columns:minmax(0,1fr)}.fl-group legend{padding:0 0 2px}.deck-card{padding:8px}aside.panel{padding:14px}}
+@media (prefers-reduced-motion:reduce){.ae-bubbles span{animation:none;display:none}}
+/* media card: YouTube window (min 200x200 by YouTube's terms) + now playing */
+.media-card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:center;margin-top:16px;padding:14px}
+.media-card .now{margin:0;padding:0;min-height:0}
+.video{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:14px;overflow:hidden;background:#04121e;box-shadow:0 0 0 2px #fff,0 6px 16px -6px rgba(5,60,110,.6)}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-wait{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;font-size:12.5px;color:#bfe9ff}
+.src-yt{color:#1f8a22!important;font-weight:700}
+@media (max-width:560px){.media-card{grid-template-columns:minmax(0,1fr)}}
+/* deck volume fader */
+.ae-fader{cursor:grab;outline:none}
+.ae-fader:active{cursor:grabbing}
+.ae-fader-hit{fill:none;stroke:transparent;stroke-width:34;pointer-events:stroke}
+.ae-fader-fill{fill:#22a6e8;filter:drop-shadow(0 0 3px #5fd3ff)}
+.ae-fader:focus-visible [data-part="fader-knob"] rect:first-child{stroke:#ff9d2e;stroke-width:2.5}
+.ae-fader:hover [data-part="fader-knob"] rect:first-child{filter:brightness(1.06) drop-shadow(0 0 4px rgba(80,200,255,.8))}
+/* header tools: style switch + sound toggle */
+.head-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.sfx-toggle{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font:700 12.5px/1 var(--body);color:var(--ink);
+  background:linear-gradient(180deg,#ffffff 0%,#f1f9ff 48%,#d9eefb 52%,#eaf6fe 100%);box-shadow:0 0 0 1px #a9d3ee,0 2px 4px -1px rgba(5,60,110,.3),inset 0 1px 0 #fff}
+.sfx-toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.sfx-toggle[aria-pressed="true"]{color:#fff;text-shadow:0 1px 1px rgba(0,50,90,.5);background:linear-gradient(180deg,#d9ffb0 0%,#7fdc3c 48%,#4fbf1f 52%,#7ddf45 100%);box-shadow:0 0 0 1px #2f8f14,0 0 12px rgba(120,220,60,.6),inset 0 1px 0 rgba(255,255,255,.8)}
+.sfx-toggle:focus-visible{outline:3px solid #ff9d2e;outline-offset:2px}
+@media (max-width:720px){.head-tools{justify-content:flex-start}}
+</style></head><body>
+<div class="ae-sun" aria-hidden="true"></div><div class="ae-flare" aria-hidden="true"></div>
+<div class="ae-bubbles" aria-hidden="true"></div>
+<div class="ae-hills" aria-hidden="true"><svg viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="hill-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f07a"/><stop offset="1" stop-color="#3fae2c"/></linearGradient>
+    <linearGradient id="hill-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe04f"/><stop offset="1" stop-color="#1f8a22"/></linearGradient>
+    <linearGradient id="hill-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0 120C240 40 420 60 640 110S1080 150 1440 70V220H0Z" fill="url(#hill-a)"/>
+    <path d="M0 120C240 40 420 60 640 110S1080 150 1440 70V96C1080 172 860 140 640 130S240 70 0 146Z" fill="url(#hill-shine)"/>
+    <path d="M0 170C300 110 560 150 820 160S1240 120 1440 140V220H0Z" fill="url(#hill-b)"/>
+  </svg></div>
+<div class="wrap">
+  <header class="top">
+    <div><div class="eyebrow">Epik High · 오늘의 한 장</div><h1><span class="glossy">EPIK LP</span></h1></div>
+    <div class="head-right"><div class="head-tools"><nav class="switch" aria-label="디자인 스타일">
+  <a href="basic.html">Basic</a>
+  <a href="aero.html" aria-current="page">Frutiger Aero</a>
+</nav><button type="button" class="sfx-toggle" data-epik="sfx" aria-pressed="true" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.5l10-2.5v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg><span>효과음 켬</span></button></div><p class="lede">오늘의 기분, 창밖 날씨, 지금 시간대를 고르면 그에 맞는 에픽하이 곡으로 한 면을 채워 드립니다. 곡을 누르면 레코드가 바뀌고, 톤암을 누르면 바늘이 내려갑니다.</p></div>
+  </header>
+  <div class="grid">
+    <section aria-label="턴테이블">
+      <div class="glass deck-card"><svg class="ae-deck" viewBox="0 0 640 470" role="img" aria-label="광택 있는 흰색 턴테이블. 레코드 가운데 라벨에 지금 곡의 앨범 커버가 있고, 오른쪽 위 피벗에서 톤암이 나와 있습니다. 톤암을 누르면 재생, 다시 누르면 정지합니다.">
+  <defs>
+    <linearGradient id="ae-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6f3fc"/><stop offset="1" stop-color="#c3def2"/></linearGradient>
+    <linearGradient id="ae-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ae-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd6ff" stop-opacity=".35"/><stop offset="1" stop-color="#1b8fd6" stop-opacity=".55"/></linearGradient>
+    <radialGradient id="ae-chrome" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dfe9f2"/><stop offset=".85" stop-color="#a9bfd3"/><stop offset="1" stop-color="#eef5fb"/></radialGradient>
+    <radialGradient id="ae-vinyl" cx=".5" cy=".5" r=".5"><stop offset=".3" stop-color="#1a1f27"/><stop offset=".9" stop-color="#07090c"/><stop offset="1" stop-color="#20262e"/></radialGradient>
+    <radialGradient id="ae-mat" cx=".5" cy=".5" r=".5"><stop offset=".7" stop-color="#0d3550"/><stop offset="1" stop-color="#0a2436"/></radialGradient>
+    <linearGradient id="ae-tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9d8e4"/><stop offset=".7" stop-color="#93abbf"/><stop offset="1" stop-color="#e9f2f9"/></linearGradient>
+    <linearGradient id="ae-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8be3ff"/><stop offset=".5" stop-color="#2aa7e6"/><stop offset="1" stop-color="#0b6aa0"/></linearGradient>
+    <linearGradient id="ae-cw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6f1ff" stop-opacity=".95"/><stop offset=".5" stop-color="#5cc8f2" stop-opacity=".85"/><stop offset="1" stop-color="#1683c2" stop-opacity=".9"/></linearGradient>
+    <radialGradient id="ae-orb" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#9df0ff"/><stop offset=".45" stop-color="#16a3e0"/><stop offset="1" stop-color="#05406a"/></radialGradient>
+    <radialGradient id="ae-orb-on" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#d9ffb0"/><stop offset=".45" stop-color="#5fd02a"/><stop offset="1" stop-color="#17620c"/></radialGradient>
+    <linearGradient id="ae-lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a3d5e"/><stop offset="1" stop-color="#021a2b"/></linearGradient>
+    <clipPath id="ae-label-clip"><circle cx="236" cy="214" r="52"/></clipPath>
+    <filter id="ae-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="ae-blur4" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="ae-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+
+  <!-- plinth -->
+  <rect x="28" y="40" width="584" height="420" rx="36" fill="#0a5f99" opacity=".35" filter="url(#ae-soft)"/>
+  <rect x="18" y="16" width="604" height="436" rx="34" fill="url(#ae-body)" stroke="#8fbfe0" stroke-width="1.2"/>
+  <rect x="21" y="19" width="598" height="430" rx="31" fill="none" stroke="#fff" stroke-width="2"/>
+  <path d="M52 19H588a31 31 0 0 1 31 31V158C448 196 192 128 21 176V50a31 31 0 0 1 31-31Z" fill="url(#ae-gloss)" opacity=".85"/>
+  <rect x="34" y="396" width="572" height="44" rx="20" fill="url(#ae-front)" stroke="#ffffff" stroke-opacity=".8"/>
+  <rect x="40" y="399" width="560" height="14" rx="7" fill="#fff" opacity=".45"/>
+  <circle cx="46" cy="46" r="5.5" fill="url(#ae-chrome)" stroke="#9cb6cb"/><path d="M43 46h6" stroke="#7d97ab" stroke-width="1.2" stroke-linecap="round"/><circle cx="594" cy="46" r="5.5" fill="url(#ae-chrome)" stroke="#9cb6cb"/><path d="M591 46h6" stroke="#7d97ab" stroke-width="1.2" stroke-linecap="round"/><circle cx="46" cy="424" r="5.5" fill="url(#ae-chrome)" stroke="#9cb6cb"/><path d="M43 424h6" stroke="#7d97ab" stroke-width="1.2" stroke-linecap="round"/><circle cx="594" cy="424" r="5.5" fill="url(#ae-chrome)" stroke="#9cb6cb"/><path d="M591 424h6" stroke="#7d97ab" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="586" y="425" text-anchor="end" class="ae-brand">EPIK<tspan class="ae-brand-thin"> · AERO</tspan></text>
+
+  <!-- platter -->
+  <circle cx="236" cy="214" r="181" fill="#ffffff" opacity=".7"/>
+  <circle class="ae-glow-ring" cx="236" cy="214" r="177" fill="none" stroke="#2fc4ff" stroke-width="7" filter="url(#ae-glow)"/>
+  <circle cx="240" cy="222" r="172" fill="#0a3c66" opacity=".35" filter="url(#ae-blur4)"/>
+  <circle cx="236" cy="214" r="172" fill="url(#ae-chrome)" stroke="#89a8c0"/>
+  <circle cx="236" cy="214" r="163" fill="url(#ae-mat)"/>
+  <g data-part="spin">
+    <g class="ae-strobe"><circle cx="403" cy="214" r="1.5"/><circle cx="402.77" cy="222.74" r="1.5"/><circle cx="402.09" cy="231.46" r="1.5"/><circle cx="400.94" cy="240.12" r="1.5"/><circle cx="399.35" cy="248.72" r="1.5"/><circle cx="397.31" cy="257.22" r="1.5"/><circle cx="394.83" cy="265.61" r="1.5"/><circle cx="391.91" cy="273.85" r="1.5"/><circle cx="388.56" cy="281.93" r="1.5"/><circle cx="384.8" cy="289.82" r="1.5"/><circle cx="380.63" cy="297.5" r="1.5"/><circle cx="376.06" cy="304.95" r="1.5"/><circle cx="371.11" cy="312.16" r="1.5"/><circle cx="365.78" cy="319.1" r="1.5"/><circle cx="360.11" cy="325.74" r="1.5"/><circle cx="354.09" cy="332.09" r="1.5"/><circle cx="347.74" cy="338.11" r="1.5"/><circle cx="341.1" cy="343.78" r="1.5"/><circle cx="334.16" cy="349.11" r="1.5"/><circle cx="326.95" cy="354.06" r="1.5"/><circle cx="319.5" cy="358.63" r="1.5"/><circle cx="311.82" cy="362.8" r="1.5"/><circle cx="303.93" cy="366.56" r="1.5"/><circle cx="295.85" cy="369.91" r="1.5"/><circle cx="287.61" cy="372.83" r="1.5"/><circle cx="279.22" cy="375.31" r="1.5"/><circle cx="270.72" cy="377.35" r="1.5"/><circle cx="262.12" cy="378.94" r="1.5"/><circle cx="253.46" cy="380.09" r="1.5"/><circle cx="244.74" cy="380.77" r="1.5"/><circle cx="236" cy="381" r="1.5"/><circle cx="227.26" cy="380.77" r="1.5"/><circle cx="218.54" cy="380.09" r="1.5"/><circle cx="209.88" cy="378.94" r="1.5"/><circle cx="201.28" cy="377.35" r="1.5"/><circle cx="192.78" cy="375.31" r="1.5"/><circle cx="184.39" cy="372.83" r="1.5"/><circle cx="176.15" cy="369.91" r="1.5"/><circle cx="168.07" cy="366.56" r="1.5"/><circle cx="160.18" cy="362.8" r="1.5"/><circle cx="152.5" cy="358.63" r="1.5"/><circle cx="145.05" cy="354.06" r="1.5"/><circle cx="137.84" cy="349.11" r="1.5"/><circle cx="130.9" cy="343.78" r="1.5"/><circle cx="124.26" cy="338.11" r="1.5"/><circle cx="117.91" cy="332.09" r="1.5"/><circle cx="111.89" cy="325.74" r="1.5"/><circle cx="106.22" cy="319.1" r="1.5"/><circle cx="100.89" cy="312.16" r="1.5"/><circle cx="95.94" cy="304.95" r="1.5"/><circle cx="91.37" cy="297.5" r="1.5"/><circle cx="87.2" cy="289.82" r="1.5"/><circle cx="83.44" cy="281.93" r="1.5"/><circle cx="80.09" cy="273.85" r="1.5"/><circle cx="77.17" cy="265.61" r="1.5"/><circle cx="74.69" cy="257.22" r="1.5"/><circle cx="72.65" cy="248.72" r="1.5"/><circle cx="71.06" cy="240.12" r="1.5"/><circle cx="69.91" cy="231.46" r="1.5"/><circle cx="69.23" cy="222.74" r="1.5"/><circle cx="69" cy="214" r="1.5"/><circle cx="69.23" cy="205.26" r="1.5"/><circle cx="69.91" cy="196.54" r="1.5"/><circle cx="71.06" cy="187.88" r="1.5"/><circle cx="72.65" cy="179.28" r="1.5"/><circle cx="74.69" cy="170.78" r="1.5"/><circle cx="77.17" cy="162.39" r="1.5"/><circle cx="80.09" cy="154.15" r="1.5"/><circle cx="83.44" cy="146.07" r="1.5"/><circle cx="87.2" cy="138.18" r="1.5"/><circle cx="91.37" cy="130.5" r="1.5"/><circle cx="95.94" cy="123.05" r="1.5"/><circle cx="100.89" cy="115.84" r="1.5"/><circle cx="106.22" cy="108.9" r="1.5"/><circle cx="111.89" cy="102.26" r="1.5"/><circle cx="117.91" cy="95.91" r="1.5"/><circle cx="124.26" cy="89.89" r="1.5"/><circle cx="130.9" cy="84.22" r="1.5"/><circle cx="137.84" cy="78.89" r="1.5"/><circle cx="145.05" cy="73.94" r="1.5"/><circle cx="152.5" cy="69.37" r="1.5"/><circle cx="160.18" cy="65.2" r="1.5"/><circle cx="168.07" cy="61.44" r="1.5"/><circle cx="176.15" cy="58.09" r="1.5"/><circle cx="184.39" cy="55.17" r="1.5"/><circle cx="192.78" cy="52.69" r="1.5"/><circle cx="201.28" cy="50.65" r="1.5"/><circle cx="209.88" cy="49.06" r="1.5"/><circle cx="218.54" cy="47.91" r="1.5"/><circle cx="227.26" cy="47.23" r="1.5"/><circle cx="236" cy="47" r="1.5"/><circle cx="244.74" cy="47.23" r="1.5"/><circle cx="253.46" cy="47.91" r="1.5"/><circle cx="262.12" cy="49.06" r="1.5"/><circle cx="270.72" cy="50.65" r="1.5"/><circle cx="279.22" cy="52.69" r="1.5"/><circle cx="287.61" cy="55.17" r="1.5"/><circle cx="295.85" cy="58.09" r="1.5"/><circle cx="303.93" cy="61.44" r="1.5"/><circle cx="311.82" cy="65.2" r="1.5"/><circle cx="319.5" cy="69.37" r="1.5"/><circle cx="326.95" cy="73.94" r="1.5"/><circle cx="334.16" cy="78.89" r="1.5"/><circle cx="341.1" cy="84.22" r="1.5"/><circle cx="347.74" cy="89.89" r="1.5"/><circle cx="354.09" cy="95.91" r="1.5"/><circle cx="360.11" cy="102.26" r="1.5"/><circle cx="365.78" cy="108.9" r="1.5"/><circle cx="371.11" cy="115.84" r="1.5"/><circle cx="376.06" cy="123.05" r="1.5"/><circle cx="380.63" cy="130.5" r="1.5"/><circle cx="384.8" cy="138.18" r="1.5"/><circle cx="388.56" cy="146.07" r="1.5"/><circle cx="391.91" cy="154.15" r="1.5"/><circle cx="394.83" cy="162.39" r="1.5"/><circle cx="397.31" cy="170.78" r="1.5"/><circle cx="399.35" cy="179.28" r="1.5"/><circle cx="400.94" cy="187.88" r="1.5"/><circle cx="402.09" cy="196.54" r="1.5"/><circle cx="402.77" cy="205.26" r="1.5"/></g>
+    <circle cx="236" cy="214" r="157" fill="url(#ae-vinyl)"/>
+    <g class="ae-grooves"><circle cx="236" cy="214" r="57"/><circle cx="236" cy="214" r="59.1"/><circle cx="236" cy="214" r="61.2"/><circle cx="236" cy="214" r="63.3"/><circle cx="236" cy="214" r="65.4"/><circle cx="236" cy="214" r="67.5"/><circle cx="236" cy="214" r="69.6"/><circle cx="236" cy="214" r="71.7"/><circle cx="236" cy="214" r="73.8"/><circle cx="236" cy="214" r="75.9"/><circle cx="236" cy="214" r="78"/><circle cx="236" cy="214" r="80.1"/><circle cx="236" cy="214" r="82.2"/><circle cx="236" cy="214" r="84.3"/><circle cx="236" cy="214" r="86.4"/><circle cx="236" cy="214" r="88.5"/><circle cx="236" cy="214" r="90.6"/><circle cx="236" cy="214" r="92.7"/><circle cx="236" cy="214" r="94.8"/><circle cx="236" cy="214" r="96.9"/><circle cx="236" cy="214" r="99"/><circle cx="236" cy="214" r="101.1"/><circle cx="236" cy="214" r="103.2"/><circle cx="236" cy="214" r="105.3"/><circle cx="236" cy="214" r="107.4"/><circle cx="236" cy="214" r="109.5"/><circle cx="236" cy="214" r="111.6"/><circle cx="236" cy="214" r="113.7"/><circle cx="236" cy="214" r="115.8"/><circle cx="236" cy="214" r="117.9"/><circle cx="236" cy="214" r="120"/><circle cx="236" cy="214" r="122.1"/><circle cx="236" cy="214" r="124.2"/><circle cx="236" cy="214" r="126.3"/><circle cx="236" cy="214" r="128.4"/><circle cx="236" cy="214" r="130.5"/><circle cx="236" cy="214" r="132.6"/><circle cx="236" cy="214" r="134.7"/><circle cx="236" cy="214" r="136.8"/><circle cx="236" cy="214" r="138.9"/><circle cx="236" cy="214" r="141"/><circle cx="236" cy="214" r="143.1"/><circle cx="236" cy="214" r="145.2"/><circle cx="236" cy="214" r="147.3"/><circle cx="236" cy="214" r="149.4"/><circle cx="236" cy="214" r="151.5"/><circle cx="236" cy="214" r="153.6"/></g>
+    <g class="ae-gaps"><circle cx="236" cy="214" r="84"/><circle cx="236" cy="214" r="106"/><circle cx="236" cy="214" r="128"/></g>
+    <g clip-path="url(#ae-label-clip)">
+      <circle class="ae-label-ground" cx="236" cy="214" r="52"/>
+      <image data-part="art" x="184" y="162" width="104" height="104" preserveAspectRatio="xMidYMid slice" href=""/>
+      <text data-part="label-text" class="ae-label-text" x="236" y="244" text-anchor="middle"></text>
+    </g>
+    <circle cx="236" cy="214" r="52" fill="none" stroke="#000" stroke-opacity=".35"/>
+    <path d="M236 164V173" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  </g>
+  <path d="M192.87 178.29L116.61 115.15A155 155 0 0 1 164.53 76.46L210.18 164.31A56 56 0 0 0 192.87 178.29Z" fill="#fff" opacity=".13"/>
+  <path d="M279.13 249.71L355.39 312.85A155 155 0 0 1 307.47 351.54L261.82 263.69A56 56 0 0 0 279.13 249.71Z" fill="#fff" opacity=".1"/>
+  <path d="M183.24 195.24L89.96 162.08A155 155 0 0 1 216.03 60.29L228.78 158.47A56 56 0 0 0 183.24 195.24Z" fill="#bfe9ff" opacity=".05"/>
+  <circle cx="236" cy="214" r="6" fill="url(#ae-chrome)" stroke="#7d97ab"/>
+  <circle cx="234.5" cy="212.5" r="2" fill="#fff"/>
+
+  <!-- tonearm base, rest and cue -->
+  <circle cx="525" cy="98" r="40" fill="#0a3c66" opacity=".25" filter="url(#ae-blur4)"/>
+  <circle cx="522" cy="92" r="40" fill="url(#ae-chrome)" stroke="#89a8c0"/>
+  <circle cx="522" cy="92" r="31" fill="none" stroke="#fff" stroke-width="2"/>
+  <circle cx="522" cy="92" r="27" fill="url(#ae-front)" stroke="#5ab8e8" stroke-opacity=".7"/>
+  <circle cx="546.88" cy="116.61" r="2" fill="#7d97ab"/><circle cx="497.39" cy="116.88" r="2" fill="#7d97ab"/><circle cx="497.12" cy="67.39" r="2" fill="#7d97ab"/><circle cx="546.61" cy="67.12" r="2" fill="#7d97ab"/>
+  <circle cx="474" cy="132" r="13" fill="url(#ae-chrome)" stroke="#89a8c0"/>
+  <path d="M474 122v6" stroke="#2aa7e6" stroke-width="2" stroke-linecap="round"/>
+  <rect x="556" y="138" width="22" height="44" rx="11" fill="url(#ae-chrome)" stroke="#89a8c0"/>
+  <rect data-part="cue" x="560" y="144" width="14" height="16" rx="7" fill="url(#ae-shell)"/>
+  <circle cx="522" cy="297.91999999999996" r="13" fill="url(#ae-chrome)" stroke="#89a8c0"/>
+  <rect x="513" y="292.91999999999996" width="18" height="10" rx="5" fill="#0b4f78" opacity=".55"/>
+
+  <!-- pitch fader -->
+  <rect x="578" y="236" width="22" height="150" rx="11" fill="url(#ae-front)" stroke="#fff" stroke-opacity=".9"/>
+  <rect x="587" y="248" width="4" height="126" rx="2" fill="#0b4f78" opacity=".5"/>
+  <line x1="604" x2="612" y1="250" y2="250" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="260.2" y2="260.2" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="270.4" y2="270.4" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="280.6" y2="280.6" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="290.8" y2="290.8" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="301" y2="301" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="612" y1="311.2" y2="311.2" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="321.4" y2="321.4" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="331.6" y2="331.6" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="341.8" y2="341.8" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="352" y2="352" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="609" y1="362.2" y2="362.2" stroke="#2c86b8" stroke-opacity=".7"/><line x1="604" x2="612" y1="372.4" y2="372.4" stroke="#2c86b8" stroke-opacity=".7"/>
+  <rect class="ae-fader-fill" data-part="fader-fill" x="587" y="248" width="4" height="126" rx="2"/>
+  <g data-part="fader" class="ae-fader" tabindex="0" role="slider" aria-label="음량 페이더" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80">
+    <path class="ae-fader-hit" d="M589 244V378"/>
+    <g data-part="fader-knob">
+      <rect x="574" y="303" width="30" height="16" rx="8" fill="url(#ae-tube)" stroke="#7d97ab"/>
+      <rect x="578" y="305" width="22" height="5" rx="2.5" fill="#fff" opacity=".85"/>
+      <line x1="580" x2="598" y1="311" y2="311" stroke="#2aa7e6" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- front panel controls -->
+  <g class="ae-power" data-part="start" role="button" tabindex="0" aria-label="전원 · 재생 / 정지">
+    <circle cx="78" cy="418" r="27" fill="#fff" opacity=".8"/>
+    <circle class="ae-orb" cx="78" cy="418" r="22" fill="url(#ae-orb)" stroke="#063a5e" stroke-opacity=".5"/>
+    <ellipse cx="78" cy="407" rx="15" ry="8.5" fill="#fff" opacity=".7"/>
+    <path d="M71.5 413a9 9 0 1 0 13 0M78 408v9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <g class="ae-speed">
+    <rect x="118" y="406" width="44" height="24" rx="12" class="ae-pill on"/>
+    <text x="140" y="422.5" text-anchor="middle">33</text>
+    <rect x="168" y="406" width="44" height="24" rx="12" class="ae-pill"/>
+    <text x="190" y="422.5" text-anchor="middle">45</text>
+  </g>
+  <g class="ae-lcd">
+    <rect x="240" y="401" width="122" height="34" rx="9" fill="url(#ae-lcd)" stroke="#9ee3ff" stroke-opacity=".8"/>
+    <rect x="244" y="404" width="114" height="11" rx="5.5" fill="#fff" opacity=".12"/>
+    <text data-part="lcd" x="301" y="423.5" text-anchor="middle">33⅓ · 0:00</text>
+  </g>
+
+  <!-- tonearm shadow, then arm (the click target) -->
+  <g data-part="arm-shadow" class="ae-arm-shadow" filter="url(#ae-blur4)"><rect x="-74" y="-17" width="46" height="34" rx="12"/><rect x="-30" y="-4" width="274" height="8" rx="4"/><g transform="translate(256 0) rotate(16)"><rect x="-20" y="-13" width="46" height="26" rx="6"/><rect x="-2" y="-26" width="9" height="16" rx="3.5"/></g></g>
+  <circle cx="522" cy="92" r="17" fill="url(#ae-chrome)" stroke="#89a8c0"/>
+  <g data-part="arm" class="ae-arm" tabindex="0" role="button" aria-label="톤암: 눌러서 재생 또는 정지" aria-pressed="false">
+    <path class="ae-hit" d="M-70 0H294"/>
+    
+    <rect x="-74" y="-17" width="46" height="34" rx="12" fill="url(#ae-cw)" stroke="#2c86b8" stroke-opacity=".55"/>
+    <rect x="-70" y="-13" width="38" height="9" rx="4.5" fill="#fff" opacity=".7"/>
+    <line x1="-62" y1="-17" x2="-62" y2="17" stroke="#ffffff" stroke-opacity=".55"/>
+    <line x1="-52" y1="-17" x2="-52" y2="17" stroke="#ffffff" stroke-opacity=".55"/>
+    <line x1="-42" y1="-17" x2="-42" y2="17" stroke="#ffffff" stroke-opacity=".55"/>
+    <rect x="-30" y="-4" width="274" height="8" rx="4" fill="url(#ae-tube)" stroke="#7d97ab" stroke-width=".8"/>
+    <line x1="-24" y1="-1.6" x2="234" y2="-1.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".95"/>
+    <g transform="translate(256 0) rotate(16)">
+      <rect x="-20" y="-13" width="46" height="26" rx="6" fill="url(#ae-shell)" stroke="#1f6f9e" stroke-opacity=".7"/>
+      <rect x="-16" y="-10" width="38" height="8" rx="4" fill="#fff" opacity=".6"/>
+      <rect x="-2" y="-26" width="9" height="16" rx="3.5" fill="url(#ae-tube)" stroke="#7d97ab" stroke-width=".8"/>
+      <circle cx="-12" cy="6" r="1.8" fill="#0b4f78"/><circle cx="12" cy="6" r="1.8" fill="#0b4f78"/>
+      <circle cx="22" cy="0" r="3.2" fill="#ffffff" stroke="#0b6aa0" stroke-width="1.2"/>
+    </g>
+  </g>
+  <circle cx="522" cy="92" r="11" fill="url(#ae-shell)" stroke="#0b5a88" stroke-opacity=".6"/>
+  <ellipse cx="520" cy="88" rx="6" ry="3.5" fill="#fff" opacity=".75"/>
+</svg>
+        <div class="deck-hint"><span>톤암이나 전원 버튼을 눌러 재생 · 정지</span><span>33⅓ RPM</span></div>
+      </div>
+      <div class="glass tp" data-epik="transport" role="group" aria-label="재생 컨트롤"></div>
+      <div class="glass media-card"><div class="video" data-epik="video"></div><div class="now" data-epik="now" aria-live="polite"></div></div>
+    </section>
+    <aside class="glass panel"><div data-epik="filters" id="filters" role="group" aria-label="플레이리스트 필터"></div>
+      <div>
+        <div class="pl-head"><div><div class="eyebrow">Side A</div><h2 data-epik="title"></h2></div><span class="count" data-epik="count"></span></div>
+        <ol data-epik="playlist" id="playlist"></ol>
+      </div></aside>
+  </div>
+</div>
+<script>window.EPIK_SONGS = [{"title":"Fly","yt":"sHqLlyBlmQI","q":"Epik High Fly","match":"fly","mood":["신남","위로"],"weather":["맑음"],"time":["아침","오후"]},{"title":"우산 (feat. 윤하)","yt":"oSC47Yp-Hpg","q":"Epik High Umbrella","match":"우산","mood":["울적","차분"],"weather":["비"],"time":["저녁","새벽"]},{"title":"Love Love Love","yt":"qdr0fZbuffY","q":"Epik High Love Love Love","match":"love love love","mood":["설렘","신남"],"weather":["맑음"],"time":["오후"]},{"title":"Fan","yt":"eINjPkO7w4M","q":"Epik High Fan","match":"fan","mood":["신남"],"weather":["맑음"],"time":["오후","저녁"]},{"title":"One (feat. 지선)","yt":"OpTKLNjUdwQ","q":"Epik High One Jisun","match":"one (feat","mood":["울적"],"weather":["흐림","비"],"time":["저녁"]},{"title":"춥다 (feat. 이하이)","yt":"CyFrK4tL-SM","q":"Epik High Its Cold","match":"it's cold","mood":["설렘","위로"],"weather":["눈"],"time":["저녁","새벽"]},{"title":"UP (feat. 박봄)","yt":"9EIYWmRkeRE","q":"Epik High Up Park Bom","match":"up (feat","mood":["신남"],"weather":["맑음"],"time":["오후"]},{"title":"Don't Hate Me","yt":"u2ePT5OlZ7o","q":"Epik High Dont Hate Me","match":"don't hate me","mood":["신남"],"weather":["맑음"],"time":["아침","오후"]},{"title":"빈차 (feat. 오혁)","yt":"pTD9Jysi3_g","q":"Epik High Home Is Far Away","match":"home is far away","mood":["차분","울적"],"weather":["비","흐림"],"time":["새벽"]},{"title":"Happen Ending","yt":"Hm5yvTFA53c","q":"Epik High Happen Ending","match":"happen ending (feat","mood":["울적"],"weather":["흐림"],"time":["새벽","저녁"]},{"title":"Spoiler","yt":"M8GUlNNXBVg","q":"Epik High Spoiler","match":"spoiler","mood":["신남","설렘"],"weather":["맑음"],"time":["오후"]},{"title":"연애소설 (feat. 아이유)","yt":"Z3INNjAEqHk","q":"Epik High Love Story IU","match":"love story","mood":["설렘","차분"],"weather":["맑음","흐림"],"time":["저녁"]},{"title":"No Different (feat. Yuna)","yt":"hYU1dECTkS4","q":"Epik High No Different","match":"no different","mood":["위로"],"weather":["맑음"],"time":["아침"]},{"title":"Here Come the Regrets (feat. 이하이)","yt":"kJu0n2iyTiQ","q":"Epik High Here Come the Regrets","match":"here come the regrets","mood":["울적","차분"],"weather":["비"],"time":["새벽"]},{"title":"술이 달다 (feat. Crush)","yt":"47Vz-ptyKbQ","q":"Epik High Lovedrunk","match":"lovedrunk","mood":["위로","차분"],"weather":["흐림","눈"],"time":["저녁","새벽"]},{"title":"Lost One (feat. 김종완)","yt":"LvofNApz01I","q":"Epik High Lost One","match":"lost one","mood":["울적","위로"],"weather":["비","눈"],"time":["새벽"]},{"title":"Run","yt":"TGFnq7k6t10","q":"Epik High Run","match":"run","mood":["신남","위로"],"weather":["흐림"],"time":["아침"]},{"title":"Map the Soul","yt":"MZbxsM9RUtU","q":"Epik High Map the Soul","match":"map the soul (feat. myk)","mood":["차분"],"weather":["흐림"],"time":["새벽","아침"]},{"title":"Eternal Sunshine","yt":"YjdDC5Upyy8","q":"Epik High Eternal Sunshine","match":"eternal sunshine","mood":["위로","설렘"],"weather":["맑음"],"time":["아침"]},{"title":"Paris (feat. 지선)","yt":"XEsfzAgdzlM","q":"Epik High Paris Jisun","match":"paris","mood":["설렘"],"weather":["맑음","흐림"],"time":["저녁"]},{"title":"Gray So Gray (feat. 윤하)","yt":"qYFc7mGe268","q":"Epik High Gray So Gray","match":"gray so gray","mood":["차분","울적"],"weather":["흐림","비"],"time":["오후"]},{"title":"바보 (feat. 범키)","yt":"QEhhDRftwEw","q":"Epik High 바보 BUMKEY","match":"바보","mood":["울적"],"weather":["눈","흐림"],"time":["저녁"]},{"title":"We Fight Ourselves (feat. 윤하)","yt":"U9yZzmUntQs","q":"Epik High We Fight Ourselves","match":"we fight ourselves","mood":["울적","위로"],"weather":["비"],"time":["새벽"]},{"title":"Eyes Nose Lips (feat. 태양)","yt":"qhc_UpS6U3Y","q":"Epik High Eyes Nose Lips","match":"eyes nose lips","mood":["차분"],"weather":["흐림","눈"],"time":["저녁"]},{"title":"New Beautiful","yt":"VfgOKUzXxDk","q":"Epik High New Beautiful","match":"new beautiful","mood":["위로"],"weather":["맑음"],"time":["아침","오후"]},{"title":"End of the World (feat. GSoul)","yt":"FB2GuBS9Ya0","q":"Epik High End of the World","match":"end of the world","mood":["신남"],"weather":["흐림"],"time":["오후","저녁"]}];
+// EPIK_playlist_LP — shared browser code for both styles.
+// Inlined into each page by build.mjs, after `window.EPIK_SONGS = [...]`.
+// Provides: filters + playlist UI, iTunes lookup, one <audio>, the turntable
+// motion engine (platter, tonearm swing and cue lift), and the play bar.
+(function () {
+  "use strict";
+  const SONGS = window.EPIK_SONGS;
+  SONGS.forEach((s, i) => { s.id = i; s.hue = (i * 47) % 360; });
+
+  const store = {
+    get(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } },
+  };
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- audio ----------
+  const audio = new Audio();
+  audio.preload = "auto";
+  audio.volume = Math.min(1, Math.max(0, store.get("epik-volume", 0.8)));
+  audio.muted = !!store.get("epik-muted", false);
+  const SIM_LENGTH = 30; // seconds, when a song has no preview
+
+  // ---------- media: full song on YouTube, 30-second preview as fallback ----------
+  // One interface over two players. A song plays from YouTube when it has a `yt`
+  // id and the embed works; otherwise from its iTunes preview in `audio`.
+  // YouTube embeds need an http(s) page, so file:// always uses previews.
+  const media = (() => {
+    const canYT = /^https?:$/.test(location.protocol);
+    let yt = null, ytReady = false, song = null, mode = "none"; // "yt" | "audio" | "none"
+    let wantPlay = false, pendingSeek = 0, ytState = -1, ours = 0, box = null;
+    const log = []; // recent player state changes, for debugging
+    const fire = (name, detail) => window.dispatchEvent(new CustomEvent("epik:media-" + name, { detail }));
+    const useYT = (s) => canYT && s && s.yt && !s.ytFailed;
+
+    function applyVolume() {
+      if (!yt || !ytReady) return;
+      yt.setVolume(Math.round(audio.volume * 100));
+      if (audio.muted) yt.mute(); else yt.unMute();
+    }
+    function loadAPI() {
+      if (!canYT || window.YT || document.getElementById("yt-api")) return;
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); createPlayer(); };
+      const el = document.createElement("script");
+      el.id = "yt-api";
+      el.src = "https://www.youtube.com/iframe_api";
+      el.onerror = () => { fire("source"); };
+      document.head.appendChild(el);
+    }
+    function createPlayer() {
+      if (!box || yt) return;
+      const host = document.createElement("div");
+      box.innerHTML = "";
+      box.appendChild(host);
+      yt = new YT.Player(host, {
+        width: "100%", height: "100%",
+        videoId: useYT(song) ? song.yt : undefined,
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 1, origin: location.origin },
+        events: {
+          onReady() { ytReady = true; applyVolume(); if (useYT(song)) { mode = "yt"; if (wantPlay) startYT(); } fire("source"); },
+          onStateChange(e) {
+            ytState = e.data;
+            log.push([Math.round(performance.now()), e.data, wantPlay, Date.now() - ours]); if (log.length > 20) log.shift();
+            if (e.data === YT.PlayerState.ENDED) fire("ended");
+            // the visitor used the video's own controls: tell the turntable
+            if (Date.now() - ours > 800 && mode === "yt") {
+              if (e.data === YT.PlayerState.PLAYING && !wantPlay) fire("remote", "play");
+              if (e.data === YT.PlayerState.PAUSED && wantPlay) fire("remote", "pause");
+            }
+            fire("tick");
+          },
+          onError() {
+            // embedding not allowed or video gone: fall back to the preview
+            if (song) song.ytFailed = true;
+            switchToAudio();
+          },
+        },
+      });
+    }
+    function startYT() {
+      ours = Date.now();
+      yt.playVideo();
+      if (pendingSeek) { const t = pendingSeek; pendingSeek = 0; yt.seekTo(t, true); }
+    }
+    function switchToAudio() {
+      const t = mode === "yt" && ytReady ? yt.getCurrentTime() : 0;
+      if (yt && ytReady) { ours = Date.now(); yt.stopVideo(); }
+      mode = song && song.preview ? "audio" : "none";
+      audio.src = mode === "audio" ? song.preview : "";
+      if (mode === "audio") { audio.load(); if (t && t < 30) audio.currentTime = t; if (wantPlay) audio.play().catch(() => {}); }
+      fire("source");
+    }
+
+    return {
+      mount(el) { box = el; if (canYT) { box.innerHTML = '<div class="yt-wait">YouTube 플레이어 불러오는 중…</div>'; loadAPI(); if (window.YT && YT.Player) createPlayer(); } else box.innerHTML = '<div class="yt-wait">파일로 열면 YouTube를 쓸 수 없어 30초 미리듣기로 재생합니다. 서버나 GitHub Pages에서 열면 전곡이 재생됩니다.</div>'; },
+      set(s) {
+        song = s; pendingSeek = 0; wantPlay = false;
+        audio.pause();
+        if (useYT(s)) {
+          mode = "yt";
+          audio.removeAttribute("src"); audio.load();
+          if (ytReady) { ours = Date.now(); yt.cueVideoById(s.yt); }
+        } else {
+          if (yt && ytReady) { ours = Date.now(); yt.stopVideo(); }
+          mode = s && s.preview ? "audio" : "none";
+          audio.src = mode === "audio" ? s.preview : "";
+          if (mode === "audio") audio.load();
+        }
+        fire("source");
+      },
+      refresh(s) { // the song gained a preview or art after it was set
+        song = s;
+        if (mode === "none" && !useYT(s) && s.preview) { mode = "audio"; audio.src = s.preview; audio.load(); fire("source"); }
+      },
+      play() {
+        wantPlay = true;
+        if (mode === "yt") { if (ytReady) startYT(); }
+        else if (mode === "audio") audio.play().catch(() => { /* blocked until the visitor interacts */ });
+      },
+      pause() {
+        wantPlay = false;
+        if (mode === "yt" && ytReady) { ours = Date.now(); yt.pauseVideo(); }
+        audio.pause();
+      },
+      get mode() { return mode; },
+      get playable() { return mode !== "none"; },
+      get ready() { return mode !== "yt" || ytReady; },
+      get time() {
+        if (mode === "yt") return ytReady ? (ytState === YT.PlayerState.CUED || ytState === -1 ? pendingSeek : yt.getCurrentTime() || 0) : pendingSeek;
+        return mode === "audio" ? audio.currentTime || 0 : 0;
+      },
+      get duration() {
+        if (mode === "yt") return ytReady ? yt.getDuration() || 0 : 0;
+        return mode === "audio" ? audio.duration || 0 : 0;
+      },
+      seek(t) {
+        if (mode === "yt") {
+          if (ytReady && (ytState === YT.PlayerState.PLAYING || ytState === YT.PlayerState.PAUSED || ytState === YT.PlayerState.BUFFERING)) { ours = Date.now(); yt.seekTo(t, true); }
+          else pendingSeek = t;
+        } else if (mode === "audio") audio.currentTime = t;
+      },
+      applyVolume,
+      log,
+    };
+  })();
+  // ---------- volume: one setter shared by the play bar and the deck faders ----------
+  function setVolume(v, { mute } = {}) {
+    audio.volume = Math.min(1, Math.max(0, v));
+    audio.muted = mute === undefined ? (audio.volume > 0 ? false : audio.muted) : mute;
+    store.set("epik-volume", audio.volume); store.set("epik-muted", audio.muted);
+    media.applyVolume();
+    window.dispatchEvent(new CustomEvent("epik:volume", { detail: { volume: audio.volume, muted: audio.muted } }));
+  }
+
+  // ---------- sound effects: synthesized with Web Audio, no sound files ----------
+  // Two sound sets. "basic" is mechanical: switch clicks, the cue lever, a needle
+  // thump and vinyl crackle. "aero" is glassy: bubble pops, glass pings, an airy
+  // whoosh and a soft chime. Effects follow the music volume and can be turned off.
+  const sfx = (() => {
+    let ctx = null, out = null, theme = "basic", on = store.get("epik-sfx", true);
+    let crackleSrc = null, crackleGain = null, noiseBuf = null, crackleBuf = null;
+    const level = () => (audio.muted ? 0 : audio.volume);
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        out = ctx.createGain();
+        out.connect(ctx.destination);
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      out.gain.value = 0.55 * level();
+      return ctx;
+    }
+    function noise() {
+      if (noiseBuf) return noiseBuf;
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return noiseBuf;
+    }
+    function env(gain, t, attack, peak, decay) {
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(peak, t + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    }
+    function tone(freq, { type = "sine", dur = 0.15, peak = 0.2, attack = 0.004, bend = 0, delay = 0 } = {}) {
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (bend) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + bend), t + attack + dur);
+      env(g, t, attack, peak, dur);
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + attack + dur + 0.05);
+    }
+    function hiss({ dur = 0.05, peak = 0.2, filter = "bandpass", freq = 1000, to = 0, q = 1, attack = 0.002, delay = 0 } = {}) {
+      const t = ctx.currentTime + delay;
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise();
+      f.type = filter; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+      if (to) f.frequency.exponentialRampToValueAtTime(to, t + attack + dur);
+      env(g, t, attack, peak, dur);
+      s.connect(f).connect(g).connect(out);
+      s.start(t, Math.random() * 0.5); s.stop(t + attack + dur + 0.05);
+    }
+    const SETS = {
+      basic: {
+        click() { hiss({ dur: 0.025, peak: 0.5, filter: "highpass", freq: 2600 }); tone(1500, { type: "square", dur: 0.012, peak: 0.04 }); },
+        chip() { hiss({ dur: 0.018, peak: 0.32, filter: "highpass", freq: 3200 }); },
+        lift() { tone(180, { type: "triangle", dur: 0.14, peak: 0.1, bend: 60 }); hiss({ dur: 0.16, peak: 0.08, freq: 700, q: 3 }); },
+        drop() { tone(68, { dur: 0.22, peak: 0.55, bend: -28 }); hiss({ dur: 0.09, peak: 0.28, filter: "lowpass", freq: 1400 }); hiss({ dur: 0.05, peak: 0.18, filter: "highpass", freq: 3000, delay: 0.06 }); },
+        rest() { tone(130, { type: "triangle", dur: 0.07, peak: 0.16 }); hiss({ dur: 0.02, peak: 0.3, filter: "highpass", freq: 2400, delay: 0.01 }); },
+        motor() { tone(48, { type: "sawtooth", dur: 0.5, peak: 0.05, attack: 0.08, bend: 12 }); },
+        tick() { hiss({ dur: 0.01, peak: 0.16, filter: "highpass", freq: 4200 }); },
+      },
+      aero: {
+        click() { tone(520, { dur: 0.09, peak: 0.22, bend: 700 }); tone(1900, { dur: 0.05, peak: 0.05, delay: 0.03 }); },
+        chip() { tone(1568, { dur: 0.32, peak: 0.1 }); tone(2349, { dur: 0.22, peak: 0.05, delay: 0.015 }); },
+        lift() { hiss({ dur: 0.32, peak: 0.09, freq: 500, to: 2600, q: 1.4, attack: 0.06 }); },
+        drop() { [784, 988, 1175].forEach((f, i) => tone(f, { dur: 0.6, peak: 0.08, delay: i * 0.05 })); tone(392, { dur: 0.4, peak: 0.06 }); },
+        rest() { tone(1175, { dur: 0.18, peak: 0.08 }); tone(784, { dur: 0.3, peak: 0.08, delay: 0.1 }); },
+        motor() { tone(330, { dur: 0.35, peak: 0.05, attack: 0.05, bend: 330 }); },
+        tick() { tone(2200, { dur: 0.035, peak: 0.05, bend: -900 }); },
+      },
+    };
+    // vinyl surface noise: sparse pops over a faint hiss, looped while the needle is down
+    function crackleBuffer() {
+      if (crackleBuf) return crackleBuf;
+      const len = ctx.sampleRate * 4;
+      crackleBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = crackleBuf.getChannelData(0);
+      let lp = 0;
+      for (let i = 0; i < len; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.08; d[i] = lp * 0.18; }
+      const pops = theme === "aero" ? 28 : 70;
+      for (let p = 0; p < pops; p++) {
+        const at = Math.floor(Math.random() * (len - 200)), amp = (0.3 + Math.random() * 0.7) * (Math.random() < 0.15 ? 1 : 0.4);
+        for (let j = 0; j < 60; j++) d[at + j] += amp * (Math.random() * 2 - 1) * Math.exp(-j / 9);
+      }
+      return crackleBuf;
+    }
+    return {
+      setTheme(name) { theme = SETS[name] ? name : "basic"; },
+      play(name) {
+        if (!on || level() === 0 || !ensure()) return;
+        const fn = SETS[theme][name];
+        if (fn) fn();
+      },
+      crackle(want) {
+        if (want && on && ensure()) {
+          if (crackleSrc) return;
+          crackleGain = ctx.createGain();
+          crackleGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          crackleGain.gain.linearRampToValueAtTime(theme === "aero" ? 0.12 : 0.22, ctx.currentTime + 0.4);
+          crackleSrc = ctx.createBufferSource();
+          crackleSrc.buffer = crackleBuffer(); crackleSrc.loop = true;
+          crackleSrc.connect(crackleGain).connect(out);
+          crackleSrc.start();
+        } else if (crackleSrc) {
+          const s = crackleSrc, g = crackleGain;
+          crackleSrc = null;
+          g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+          s.stop(ctx.currentTime + 0.4);
+        }
+      },
+      volume() { if (ctx) out.gain.value = 0.55 * level(); },
+      get on() { return on; },
+      set on(v) { on = !!v; store.set("epik-sfx", on); if (!on) this.crackle(false); },
+    };
+  })();
+  window.addEventListener("epik:volume", () => sfx.volume());
+
+  // A fader drawn in an SVG: `from` is the screen point of full volume, `to` of
+  // silence (both in the SVG's own units). Drag anywhere on `el`, or use the keys.
+  function bindFader(svg, { el, from, to, place }) {
+    const dx = to[0] - from[0], dy = to[1] - from[1], len2 = dx * dx + dy * dy;
+    const pt = svg.createSVGPoint();
+    const valueAt = (e) => {
+      pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      const t = ((p.x - from[0]) * dx + (p.y - from[1]) * dy) / len2;
+      return 1 - Math.min(1, Math.max(0, t));
+    };
+    let dragging = false;
+    el.style.touchAction = "none";
+    let tickAt = -1; // a detent click every 5% of travel
+    const slide = (v) => { setVolume(v); const step = Math.round(v * 20); if (step !== tickAt) { tickAt = step; sfx.play("tick"); } };
+    el.addEventListener("pointerdown", (e) => { dragging = true; el.setPointerCapture(e.pointerId); slide(valueAt(e)); e.preventDefault(); });
+    el.addEventListener("pointermove", (e) => { if (dragging) slide(valueAt(e)); });
+    const end = () => { dragging = false; };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("keydown", (e) => {
+      const steps = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05, PageUp: 0.2, PageDown: -0.2 };
+      let v = null;
+      if (e.key in steps) v = audio.volume + steps[e.key];
+      if (e.key === "Home") v = 1;
+      if (e.key === "End") v = 0;
+      if (v === null) return;
+      e.preventDefault(); slide(Math.min(1, Math.max(0, v)));
+    });
+    const paint = () => {
+      const v = audio.muted ? 0 : audio.volume;
+      place(v);
+      el.setAttribute("aria-valuenow", String(Math.round(v * 100)));
+      el.setAttribute("aria-valuetext", "음량 " + Math.round(v * 100) + "%");
+    };
+    window.addEventListener("epik:volume", paint);
+    paint();
+  }
+
+  audio.addEventListener("ended", () => window.dispatchEvent(new CustomEvent("epik:media-ended")));
+  audio.addEventListener("timeupdate", () => window.dispatchEvent(new CustomEvent("epik:media-tick")));
+  audio.addEventListener("loadedmetadata", () => window.dispatchEvent(new CustomEvent("epik:media-tick")));
+
+  // ---------- motion engine ----------
+  // phi is the tonearm angle in degrees (rest → leadIn → leadOut), lift runs 0..1.
+  function createEngine({ restPhi, leadIn, leadOut, onDraw, onRecord }) {
+    const RPM = 100 / 3;
+    const FULL = RPM * 6; // degrees per second
+    const st = { phi: restPhi, phiTo: restPhi, lift: 0, liftTo: 0, turn: 0, omega: 0, motor: false, phase: "rest", wantPlay: false, sim: 0 };
+    let current = null, onRest = null, ended = false;
+    let last = 0, frame = 0;
+    const real = () => media.playable;
+
+    function setRecord(song) {
+      current = song; ended = false; st.sim = 0;
+      media.set(song);
+      onRecord && onRecord(song);
+      window.dispatchEvent(new CustomEvent("epik:record", { detail: song }));
+    }
+    function progress() {
+      if (real()) { const d = media.duration; return d ? Math.min(1, media.time / d) : 0; }
+      return Math.min(1, st.sim / SIM_LENGTH);
+    }
+    function timeInfo() {
+      return real() ? { t: media.time, total: media.duration } : { t: st.sim, total: SIM_LENGTH };
+    }
+    const grooveAt = (p) => leadIn + (leadOut - leadIn) * Math.min(1, Math.max(0, p));
+
+    function startPlay() {
+      if (!current) return;
+      if (!st.motor) sfx.play("motor");
+      st.wantPlay = true; st.motor = true;
+      if (st.phase === "rest" || st.phase === "settling" || st.phase === "returning") { st.phase = "rising"; st.liftTo = 1; sfx.play("lift"); }
+      kick(); emit();
+    }
+    function stopPlay(then) {
+      st.wantPlay = false; media.pause(); onRest = then || null;
+      sfx.crackle(false);
+      if (st.phase === "rest") { const f = onRest; onRest = null; if (f) f(); emit(); return; }
+      if (st.phase !== "leaving" && st.phase !== "returning" && st.phase !== "settling") sfx.play("lift");
+      st.phase = "leaving"; st.liftTo = 1; kick(); emit();
+    }
+    function toggle() { sfx.play("click"); if (st.wantPlay) stopPlay(); else startPlay(); }
+    function seek(fraction) {
+      const f = Math.min(1, Math.max(0, fraction));
+      ended = false;
+      if (real()) { if (media.duration) media.seek(f * media.duration); }
+      else st.sim = f * SIM_LENGTH;
+      if (st.phase === "playing" || st.phase === "swinging") st.phiTo = grooveAt(f);
+      kick(); emit();
+      setTimeout(emit, 120);
+    }
+    window.addEventListener("epik:media-ended", () => { if (!ended && st.wantPlay) { ended = true; window.dispatchEvent(new Event("epik:ended")); } });
+    window.addEventListener("epik:media-tick", () => { if (!frame) emit(); });
+    window.addEventListener("epik:media-remote", (e) => { if (e.detail === "play") startPlay(); else stopPlay(); });
+
+    function step(dt) {
+      const calm = still.matches;
+      const ease = (v, to, sec) => (calm ? to : v + (to - v) * (1 - Math.exp(-dt / sec)));
+      const near = (a, b, e) => Math.abs(a - b) < e;
+      const target = st.motor ? FULL : 0;
+      st.omega = ease(st.omega, target, st.motor ? 0.35 : 0.9);
+      if (Math.abs(st.omega - target) < 0.05) st.omega = target;
+      st.turn = (st.turn + st.omega * dt) % 360;
+      st.lift = ease(st.lift, st.liftTo, 0.18);
+      if (Math.abs(st.lift - st.liftTo) < 0.005) st.lift = st.liftTo;
+      switch (st.phase) {
+        case "rising": if (near(st.lift, 1, 0.012)) { st.phase = "swinging"; st.phiTo = grooveAt(progress()); } break;
+        case "swinging": if (near(st.phi, st.phiTo, 0.4)) { st.phase = "lowering"; st.liftTo = 0; } break;
+        case "lowering":
+          if (near(st.lift, 0, 0.008) && st.omega > FULL * 0.9) {
+            st.phase = "playing";
+            sfx.play("drop"); sfx.crackle(true);
+            media.play();
+          }
+          break;
+        case "playing":
+          if (!real()) {
+            st.sim += dt;
+            if (st.sim >= SIM_LENGTH && !ended) { ended = true; window.dispatchEvent(new Event("epik:ended")); }
+          }
+          st.phiTo = grooveAt(progress());
+          break;
+        case "leaving": if (near(st.lift, 1, 0.012)) { st.phase = "returning"; st.phiTo = restPhi; } break;
+        case "returning": if (near(st.phi, restPhi, 0.4)) { st.phase = "settling"; st.liftTo = 0; st.motor = false; } break;
+        case "settling": if (near(st.lift, 0, 0.008)) { st.phase = "rest"; sfx.play("rest"); const f = onRest; onRest = null; if (f) f(); } break;
+      }
+      st.phi = ease(st.phi, st.phiTo, st.phase === "playing" ? 0.25 : 0.55);
+      if (near(st.phi, st.phiTo, 0.01)) st.phi = st.phiTo;
+    }
+    function emit() {
+      const info = timeInfo();
+      onDraw && onDraw(st, { ...info, progress: progress(), rpm: st.omega / 6, current, playing: st.wantPlay });
+      window.dispatchEvent(new CustomEvent("epik:frame", { detail: { ...info, progress: progress(), playing: st.wantPlay, current } }));
+    }
+    // Animation frames while the tab is visible; a slow timer while it is hidden,
+    // so the needle still drops, songs still start and the next track still follows.
+    function schedule() {
+      return document.hidden ? setTimeout(() => tick(performance.now()), 250) : requestAnimationFrame(tick);
+    }
+    function tick(now) {
+      const dt = last ? Math.min((now - last) / 1000, document.hidden ? 0.4 : 1 / 20) : 1 / 60;
+      last = now;
+      step(dt); emit();
+      const idle = st.phase === "rest" && st.omega === 0 && st.lift === st.liftTo && st.phi === st.phiTo;
+      frame = idle ? 0 : schedule();
+    }
+    function kick() { if (!frame) { last = 0; frame = schedule(); } }
+    document.addEventListener("visibilitychange", () => {
+      // swap the pending callback type to match the new visibility
+      if (frame) { cancelAnimationFrame(frame); clearTimeout(frame); frame = 0; }
+      kick();
+    });
+
+    const api = {
+      load(song, autoplay) {
+        if (st.phase === "rest") { setRecord(song); if (autoplay) startPlay(); emit(); kick(); return; }
+        stopPlay(() => { setRecord(song); if (autoplay) setTimeout(startPlay, 250); });
+      },
+      toggle, seek, isOn: () => st.wantPlay, current: () => current, state: st,
+      refresh(song) {
+        if (!current || song.id !== current.id) return;
+        media.refresh(song);
+        onRecord && onRecord(song);
+      },
+      debug: () => ({ phase: st.phase, phi: st.phi, lift: st.lift, omega: st.omega, mode: media.mode, t: media.time, dur: media.duration, vol: audio.volume }),
+    };
+    emit();
+    return api;
+  }
+
+  // ---------- catalog ----------
+  const FILTERS = {
+    mood: { label: "기분", options: ["신남", "설렘", "차분", "울적", "위로"] },
+    weather: { label: "날씨", options: ["맑음", "흐림", "비", "눈"] },
+    time: { label: "시간대", options: ["아침", "오후", "저녁", "새벽"] },
+  };
+  const WEATHER_WORD = { 맑음: "맑은 날", 흐림: "흐린 날", 비: "비 오는 날", 눈: "눈 오는 날" };
+  const MOOD_WORD = { 신남: "신나게", 설렘: "설레는 마음으로", 차분: "차분하게", 울적: "울적할 때", 위로: "위로가 필요할 때" };
+  const hour = new Date().getHours();
+  const picked = Object.assign({
+    mood: "설렘", weather: "맑음",
+    time: hour < 5 ? "새벽" : hour < 11 ? "아침" : hour < 17 ? "오후" : hour < 22 ? "저녁" : "새벽",
+  }, store.get("epik-filters", {}));
+
+  function playlistName() {
+    const a = [picked.time, picked.weather && WEATHER_WORD[picked.weather]].filter(Boolean).join(", ");
+    const m = picked.mood && MOOD_WORD[picked.mood];
+    return a || m ? [a, m].filter(Boolean).join(" · ") : "에픽하이 전곡 셔플";
+  }
+  function scored() {
+    const keys = Object.keys(FILTERS).filter((k) => picked[k]);
+    return SONGS.map((s) => ({ s, hit: keys.filter((k) => s[k].includes(picked[k])).length, of: keys.length }))
+      .filter((r) => r.of === 0 || r.hit >= Math.max(1, r.of - 1))
+      .sort((a, b) => b.hit - a.hit || a.s.id - b.s.id)
+      .slice(0, 8);
+  }
+
+  // ---------- iTunes Search API (JSONP, works on file:// and GitHub Pages) ----------
+  let seq = 0;
+  function jsonp(url) {
+    return new Promise((resolve, reject) => {
+      const name = "__epik" + (++seq);
+      const el = document.createElement("script");
+      const timer = setTimeout(() => { done(); reject(new Error("timeout")); }, 9000);
+      function done() { clearTimeout(timer); delete window[name]; el.remove(); }
+      window[name] = (data) => { done(); resolve(data); };
+      el.onerror = () => { done(); reject(new Error("network")); };
+      el.src = url + "&callback=" + name;
+      document.head.appendChild(el);
+    });
+  }
+  const norm = (t) => t.toLowerCase().replace(/[’‘]/g, "'");
+  async function lookup(s) {
+    const key = "epik-it-" + s.q;
+    const cached = store.get(key, null);
+    if (cached) return cached;
+    const data = await jsonp("https://itunes.apple.com/search?media=music&entity=song&limit=15&country=US&term=" + encodeURIComponent(s.q));
+    const want = norm(s.match);
+    const res = (data.results || []).filter((r) => /epik high|에픽하이/i.test(r.artistName || "") && r.previewUrl && !/live|instrumental|inst\.|remix/i.test(r.trackName + " " + r.collectionName));
+    const name = (r) => norm(r.trackName);
+    const best = res.find((r) => name(r) === want) || res.find((r) => name(r).startsWith(want + " ") || name(r).startsWith(want + "(")) || res.find((r) => name(r).startsWith(want)) || null;
+    const out = best ? {
+      art: (best.artworkUrl100 || "").replace("100x100bb", "600x600bb"),
+      preview: best.previewUrl || "",
+      album: (best.collectionName || "").replace(/ - (EP|Single)$/, ""),
+      year: (best.releaseDate || "").slice(0, 4),
+      link: best.trackViewUrl || "",
+    } : { missing: true };
+    store.set(key, out);
+    return out;
+  }
+
+  // ---------- icons ----------
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>',
+    vol0: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="ic-line" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+    vol1: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="ic-line" d="M15.5 9.2a4 4 0 0 1 0 5.6"/></svg>',
+    vol2: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="ic-line" d="M15.5 9.2a4 4 0 0 1 0 5.6M18.3 6.6a8 8 0 0 1 0 10.8"/></svg>',
+  };
+
+  // ---------- page wiring ----------
+  function mount({ engine, root = document, rowThumb = 100, nowThumb = 300, sound = "basic" }) {
+    const q = (sel) => root.querySelector(sel);
+    sfx.setTheme(sound);
+    const sfxBtn = q("[data-epik=sfx]");
+    if (sfxBtn) {
+      const paintSfx = () => { sfxBtn.setAttribute("aria-pressed", String(sfx.on)); sfxBtn.querySelector("span").textContent = sfx.on ? "효과음 켬" : "효과음 끔"; };
+      sfxBtn.addEventListener("click", () => { sfx.on = !sfx.on; paintSfx(); sfx.play("chip"); if (sfx.on && engine.state.phase === "playing") sfx.crackle(true); });
+      paintSfx();
+    }
+    const filterRoot = q("[data-epik=filters]");
+    const listRoot = q("[data-epik=playlist]");
+    const titleEl = q("[data-epik=title]");
+    const countEl = q("[data-epik=count]");
+    const nowEl = q("[data-epik=now]");
+    const tp = q("[data-epik=transport]");
+    const videoBox = q("[data-epik=video]");
+    if (videoBox) media.mount(videoBox);
+    let queue = [];
+
+    const thumb = (s, size) => s.art
+      ? '<img src="' + esc(s.art.replace("600x600", size + "x" + size)) + '" alt="' + esc((s.album || s.title) + " 앨범 커버") + '" loading="lazy">'
+      : '<span class="ph" style="--h:' + s.hue + '">' + (s.missing ? "?" : "") + "</span>";
+
+    function renderFilters() {
+      filterRoot.innerHTML = Object.entries(FILTERS).map(([key, f]) =>
+        '<fieldset class="fl-group"><legend>' + f.label + '</legend><div class="fl-chips">' +
+        ["전체", ...f.options].map((o) => {
+          const val = o === "전체" ? "" : o;
+          return '<button type="button" class="chip" data-key="' + key + '" data-val="' + val + '" aria-pressed="' + ((picked[key] || "") === val) + '">' + o + "</button>";
+        }).join("") + "</div></fieldset>").join("");
+    }
+    filterRoot.addEventListener("click", (e) => {
+      const b = e.target.closest(".chip"); if (!b) return; sfx.play("chip");
+      picked[b.dataset.key] = b.dataset.val;
+      store.set("epik-filters", picked);
+      renderFilters(); renderList();
+    });
+
+    function renderList() {
+      const rows = scored();
+      const cur = engine.current();
+      queue = rows.map((r) => r.s);
+      titleEl.textContent = playlistName();
+      countEl.textContent = rows.length + "곡";
+      listRoot.innerHTML = rows.map((r, i) => {
+        const s = r.s;
+        const pips = r.of ? '<span class="pips" role="img" aria-label="필터 ' + r.of + "개 중 " + r.hit + '개 일치">' + Array.from({ length: r.of }, (_, j) => "<i" + (j < r.hit ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
+        return '<li><button type="button" class="track" data-id="' + s.id + '" aria-current="' + !!(cur && cur.id === s.id) + '">' +
+          '<span class="no">' + String(i + 1).padStart(2, "0") + "</span>" +
+          '<span class="th">' + thumb(s, rowThumb) + "</span>" +
+          '<span class="meta"><span class="t">' + esc(s.title) + '</span><span class="a">' +
+          esc(s.album ? s.album + (s.year ? " · " + s.year : "") : s.missing ? "미리듣기를 찾지 못함" : "앨범 정보 불러오는 중") + "</span></span>" +
+          pips + "</button></li>";
+      }).join("");
+      if (!cur && queue[0]) engine.load(queue[0], false);
+    }
+    listRoot.addEventListener("click", (e) => {
+      const b = e.target.closest(".track"); if (!b) return;
+      const s = SONGS[+b.dataset.id];
+      const cur = engine.current();
+      if (cur && cur.id === s.id) engine.toggle(); else { sfx.play("click"); engine.load(s, true); }
+    });
+
+    function renderNow() {
+      const cur = engine.current();
+      if (!cur) { nowEl.innerHTML = ""; return; }
+      nowEl.innerHTML = '<span class="now-art">' + thumb(cur, nowThumb) + '</span><span class="now-meta"><span class="eyebrow">지금 플래터 위</span><strong>' + esc(cur.title) + "</strong><span>" +
+        esc(cur.album ? cur.album + (cur.year ? " · " + cur.year : "") : "에픽하이") + "</span>" +
+        sourceHint(cur) + "</span>";
+    }
+    function sourceHint(cur) {
+      if (media.mode === "yt") return '<span class="hint src-yt">전곡 재생 · YouTube · <a href="https://www.youtube.com/watch?v=' + esc(cur.yt) + '" target="_blank" rel="noopener">YouTube에서 보기</a></span>';
+      if (media.mode === "audio") return '<span class="hint">30초 미리듣기 · Apple Music' + (cur.link ? ' · <a href="' + esc(cur.link) + '" target="_blank" rel="noopener">Apple Music에서 듣기</a>' : "") + "</span>";
+      return '<span class="hint">재생할 음원을 찾지 못해 바늘만 움직입니다</span>';
+    }
+    window.addEventListener("epik:media-source", renderNow);
+    window.addEventListener("epik:record", () => {
+      renderNow();
+      const cur = engine.current();
+      listRoot.querySelectorAll(".track").forEach((b) => b.setAttribute("aria-current", String(!!cur && +b.dataset.id === cur.id)));
+    });
+    window.addEventListener("epik:ended", () => {
+      if (!engine.isOn()) return;
+      const cur = engine.current();
+      const i = queue.findIndex((s) => cur && s.id === cur.id);
+      const next = queue[(i + 1) % queue.length];
+      if (next) engine.load(next, true);
+    });
+
+    // ----- play bar and volume -----
+    if (tp) {
+      tp.innerHTML =
+        '<button type="button" class="tp-play" aria-label="재생">' + ICON.play + "</button>" +
+        '<div class="tp-bar"><span class="tp-time" data-tp="cur">0:00</span>' +
+        '<input type="range" class="tp-seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치">' +
+        '<span class="tp-time" data-tp="dur">0:30</span></div>' +
+        '<div class="tp-vol"><button type="button" class="tp-mute" aria-label="음소거">' + ICON.vol2 + "</button>" +
+        '<input type="range" class="tp-volume" min="0" max="100" step="1" aria-label="음량"><span class="tp-time tp-pct" data-tp="pct"></span></div>';
+      const playBtn = tp.querySelector(".tp-play");
+      const seekEl = tp.querySelector(".tp-seek");
+      const curEl = tp.querySelector('[data-tp="cur"]');
+      const durEl = tp.querySelector('[data-tp="dur"]');
+      const muteBtn = tp.querySelector(".tp-mute");
+      const volEl = tp.querySelector(".tp-volume");
+      const pctEl = tp.querySelector('[data-tp="pct"]');
+      let dragging = false, total = SIM_LENGTH, wasOn = null;
+
+      playBtn.addEventListener("click", () => engine.toggle());
+      seekEl.addEventListener("pointerdown", () => { dragging = true; });
+      seekEl.addEventListener("input", () => {
+        dragging = true;
+        const f = seekEl.value / 1000;
+        seekEl.style.setProperty("--p", f);
+        curEl.textContent = fmt(f * total);
+      });
+      seekEl.addEventListener("change", () => { sfx.play("tick"); engine.seek(seekEl.value / 1000); dragging = false; });
+      seekEl.addEventListener("pointerup", () => { dragging = false; });
+
+      function paintVolume() {
+        const v = audio.muted ? 0 : audio.volume;
+        volEl.value = String(Math.round(audio.volume * 100));
+        volEl.style.setProperty("--p", v);
+        pctEl.textContent = Math.round(v * 100) + "%";
+        muteBtn.innerHTML = v === 0 ? ICON.vol0 : v < 0.5 ? ICON.vol1 : ICON.vol2;
+        muteBtn.setAttribute("aria-label", audio.muted ? "음소거 해제" : "음소거");
+        muteBtn.setAttribute("aria-pressed", String(audio.muted));
+      }
+      volEl.addEventListener("input", () => setVolume(volEl.value / 100));
+      muteBtn.addEventListener("click", () => { sfx.play("click");
+        if (audio.volume === 0) setVolume(0.5, { mute: false });
+        else setVolume(audio.volume, { mute: !audio.muted });
+      });
+      window.addEventListener("epik:volume", paintVolume);
+      paintVolume();
+
+      window.addEventListener("epik:frame", (e) => {
+        const d = e.detail;
+        total = d.total || 0;
+        if (d.playing !== wasOn) {
+          wasOn = d.playing;
+          playBtn.innerHTML = d.playing ? ICON.pause : ICON.play;
+          playBtn.setAttribute("aria-label", d.playing ? "일시정지" : "재생");
+          tp.toggleAttribute("data-playing", d.playing);
+        }
+        durEl.textContent = total ? fmt(total) : "-:--";
+        if (!dragging) {
+          seekEl.value = String(Math.round(d.progress * 1000));
+          seekEl.style.setProperty("--p", d.progress);
+          curEl.textContent = fmt(d.t);
+          seekEl.setAttribute("aria-valuetext", fmt(d.t) + " / " + fmt(total));
+        }
+      });
+    }
+
+    async function hydrate() {
+      const order = [...new Set([...scored().map((r) => r.s), ...SONGS])];
+      for (const s of order) {
+        if (s.art || s.missing) continue;
+        try { Object.assign(s, await lookup(s)); } catch (e) { s.missing = true; }
+        engine.refresh(s);
+        renderList();
+        const cur = engine.current();
+        if (cur && cur.id === s.id) renderNow();
+      }
+    }
+    renderFilters();
+    renderList();
+    hydrate();
+  }
+
+  window.EPIK = { SONGS, FILTERS, audio, media, sfx, setVolume, bindFader, createEngine, mount, fmt, store, still };
+})();
+</script>
+<script>const DECK = {"W":640,"H":470,"C":[236,214],"PLATTER_R":172,"REC_R":157,"LABEL_R":52,"PV":[522,92],"L":286,"REST_PHI":90,"REST":[522,297.91999999999996],"FADER":{"x":589,"y0":252,"y1":370,"rest":311}};
+// Frutiger Aero deck: drives the top-down SVG turntable from EPIK's engine.
+// Expects `const DECK = {...}` before it (written by build.mjs).
+(function () {
+  "use strict";
+  const { C, PV, L, REST_PHI, REC_R, LABEL_R } = DECK;
+  const svg = document.querySelector(".ae-deck");
+  const $ = (s) => svg.querySelector(s);
+  const spin = $('[data-part="spin"]');
+  const arm = $('[data-part="arm"]');
+  const shadow = $('[data-part="arm-shadow"]');
+  const art = $('[data-part="art"]');
+  const labelText = $('[data-part="label-text"]');
+  const lcd = $('[data-part="lcd"]');
+  const cue = $('[data-part="cue"]');
+  const power = $('[data-part="start"]');
+  const rad = (d) => (d * Math.PI) / 180;
+
+  // the arm angle at which the stylus sits on a given groove radius
+  const radiusAt = (phi) => Math.hypot(PV[0] + L * Math.cos(rad(phi)) - C[0], PV[1] + L * Math.sin(rad(phi)) - C[1]);
+  function phiForRadius(r) {
+    let lo = REST_PHI, hi = (Math.atan2(C[1] - PV[1], C[0] - PV[0]) * 180) / Math.PI; // nearest approach to the spindle
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (radiusAt(mid) > r) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+
+  let lastArm = "";
+  // While playing, the needle stays on one groove in the lower right of the record
+  // (radius 108) instead of travelling inward with the song.
+  const PLAY_PHI = phiForRadius(108);
+  const engine = EPIK.createEngine({
+    restPhi: REST_PHI,
+    leadIn: PLAY_PHI,
+    leadOut: PLAY_PHI,
+    onRecord(song) {
+      const url = song && song.art ? song.art : "";
+      art.setAttribute("href", url);
+      art.style.display = url ? "" : "none";
+      labelText.textContent = url ? "" : song ? song.title.split(" (")[0] : "EPIK HIGH";
+      $(".ae-label-ground").style.fill = song ? "hsl(" + song.hue + " 60% 55%)" : "";
+    },
+    onDraw(st, info) {
+      const key = st.phi.toFixed(3) + "/" + st.lift.toFixed(4);
+      if (key !== lastArm) {
+        lastArm = key;
+        const s = 1 + st.lift * 0.025;
+        arm.setAttribute("transform", "translate(" + PV[0] + " " + PV[1] + ") rotate(" + st.phi.toFixed(3) + ") scale(" + s.toFixed(4) + ")");
+        const dx = 3 + st.lift * 9, dy = 5 + st.lift * 11;
+        shadow.setAttribute("transform", "translate(" + (PV[0] + dx).toFixed(2) + " " + (PV[1] + dy).toFixed(2) + ") rotate(" + st.phi.toFixed(3) + ")");
+        shadow.style.opacity = (0.32 - st.lift * 0.12).toFixed(3);
+        cue.setAttribute("transform", "translate(0 " + (st.lift * 18).toFixed(2) + ")");
+      }
+      spin.setAttribute("transform", "rotate(" + st.turn.toFixed(2) + " " + C[0] + " " + C[1] + ")");
+      svg.toggleAttribute("data-on", st.motor);
+      svg.style.setProperty("--spin", (st.omega / 200).toFixed(3));
+      arm.setAttribute("aria-pressed", String(info.playing));
+      const text = (info.rpm > 0.5 ? info.rpm.toFixed(1) : "33⅓") + " · " + EPIK.fmt(info.t);
+      if (lcd.textContent !== text) lcd.textContent = text;
+    },
+  });
+  const onKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); engine.toggle(); } };
+  arm.addEventListener("click", engine.toggle);
+  arm.addEventListener("keydown", onKey);
+  power.addEventListener("click", engine.toggle);
+  power.addEventListener("keydown", onKey);
+  window.LP = engine;
+  EPIK.mount({ engine, rowThumb: 100, nowThumb: 200, sound: "aero" });
+
+  // volume fader on the deck: the knob slides on the track, the aqua fill shows the level
+  const F = DECK.FADER;
+  const faderKnob = $('[data-part="fader-knob"]');
+  const faderFill = $('[data-part="fader-fill"]');
+  EPIK.bindFader(svg, {
+    el: $('[data-part="fader"]'),
+    from: [F.x, F.y0],
+    to: [F.x, F.y1],
+    place(v) {
+      const y = F.y1 + (F.y0 - F.y1) * v;
+      faderKnob.setAttribute("transform", "translate(0 " + (y - F.rest).toFixed(2) + ")");
+      faderFill.setAttribute("y", y.toFixed(2));
+      faderFill.setAttribute("height", Math.max(0, 374 - y).toFixed(2));
+    },
+  });
+
+  // floating bubbles in the sky
+  const sky = document.querySelector(".ae-bubbles");
+  if (sky && !EPIK.still.matches) {
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement("span");
+      const size = 14 + Math.random() * 54;
+      b.style.cssText = "--s:" + size.toFixed(0) + "px;--x:" + (Math.random() * 100).toFixed(1) + "vw;--d:" + (14 + Math.random() * 18).toFixed(1) + "s;--delay:-" + (Math.random() * 30).toFixed(1) + "s;--drift:" + ((Math.random() - 0.5) * 80).toFixed(0) + "px";
+      sky.appendChild(b);
+    }
+  }
+})();
+</script>
+</body></html>
