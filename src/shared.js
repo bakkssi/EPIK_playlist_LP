@@ -785,51 +785,176 @@
       navigator.permissions.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") detectWeather(false); }).catch(() => {});
     }
 
-    // ----- sides: A = recommended by filters, B = favourites -----
+    // ----- sides: A = recommended by filters, ♥ = favourites, then the visitor's own playlists -----
+    // side is "A", "B" (favourites) or "L:<id>" for one of the visitor's lists.
     const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>';
+    const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>';
+    let lists = store.get("epik-lists", []); // [{ id, name, songs: [title, …] }]
+    const saveLists = () => store.set("epik-lists", lists);
+    const listOf = (sd) => sd && sd.startsWith("L:") ? lists.find((l) => l.id === sd.slice(2)) : null;
+    if (side.startsWith("L:") && !listOf(side)) side = "A";
+    const byTitle = (t) => SONGS.find((s) => s.title === t);
+
     function renderSides() {
       if (!sidesEl) return;
-      sidesEl.innerHTML =
-        '<button type="button" role="tab" data-side="A" aria-selected="' + (side === "A") + '">Side A · 추천</button>' +
-        '<button type="button" role="tab" data-side="B" aria-selected="' + (side === "B") + '">Side B · 즐겨찾기 <span class="n">' + favs.size + "</span></button>";
+      const tab = (id, label, n) => '<button type="button" role="tab" data-side="' + esc(id) + '" aria-selected="' + (side === id) + '">' + label + (n != null ? ' <span class="n">' + n + "</span>" : "") + "</button>";
+      sidesEl.innerHTML = tab("A", "Side A · 추천") + tab("B", "♥ 즐겨찾기", favs.size) +
+        lists.map((l) => tab("L:" + l.id, esc(l.name), l.songs.length)).join("") +
+        '<button type="button" class="side-new" data-new-list aria-label="새 플레이리스트 만들기" title="새 플레이리스트">' + PLUS + "<span>새 목록</span></button>";
+    }
+    function newList(withSong) {
+      const name = (window.prompt("새 플레이리스트 이름", "내 플레이리스트 " + (lists.length + 1)) || "").trim();
+      if (!name) return null;
+      const l = { id: Date.now().toString(36), name: name.slice(0, 24), songs: withSong ? [withSong.title] : [] };
+      lists.push(l); saveLists();
+      return l;
     }
     if (sidesEl) sidesEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-new-list]")) {
+        sfx.play("chip");
+        const l = newList(null);
+        if (l) { side = "L:" + l.id; store.set("epik-side", side); renderSides(); renderList(); toast("'" + l.name + "' 목록을 만들었어요. 곡 옆 + 버튼으로 담아 보세요"); }
+        return;
+      }
       const b = e.target.closest("[data-side]"); if (!b || b.dataset.side === side) return;
       sfx.play("chip"); side = b.dataset.side; store.set("epik-side", side);
       renderSides(); renderList();
     });
+
     function rows() {
       if (side === "B") return SONGS.filter((s) => favs.has(s.title)).map((s) => ({ s, hit: 0, of: 0 }));
+      const l = listOf(side);
+      if (l) return l.songs.map(byTitle).filter(Boolean).map((s) => ({ s, hit: 0, of: 0 }));
       return scored();
     }
     function renderList() {
       const list = rows();
       const cur = engine.current();
+      const own = listOf(side);
       queue = list.map((r) => r.s);
       makeOrder();
-      titleEl.textContent = side === "B" ? "즐겨찾기" : playlistName();
+      titleEl.textContent = side === "B" ? "즐겨찾기" : own ? own.name : playlistName();
       countEl.textContent = list.length + "곡";
-      if (side === "B" && !list.length) {
-        listRoot.innerHTML = '<li class="empty">곡 옆의 하트를 누르면 여기에 모입니다. 여기 곡들은 필터와 상관없이 언제든 들을 수 있어요.</li>';
+      if (listTools) listTools.hidden = !own;
+      if (!list.length) {
+        listRoot.innerHTML = '<li class="empty">' + (own ? "곡 옆의 + 버튼을 눌러 이 목록에 담아 보세요. 담은 뒤에는 왼쪽 손잡이를 끌어 순서를 바꿀 수 있어요." : "곡 옆의 하트를 누르면 여기에 모입니다. 여기 곡들은 필터와 상관없이 언제든 들을 수 있어요.") + "</li>";
       } else {
         listRoot.innerHTML = list.map((r, i) => {
           const s = r.s, fav = favs.has(s.title);
           const pips = r.of ? '<span class="pips" role="img" aria-label="필터 ' + r.of + "개 중 " + r.hit + '개 일치">' + Array.from({ length: r.of }, (_, j) => "<i" + (j < r.hit ? ' class="on"' : "") + "></i>").join("") + "</span>" : "<span></span>";
-          return '<li class="row"><button type="button" class="track" data-id="' + s.id + '" aria-current="' + !!(cur && cur.id === s.id) + '">' +
+          return '<li class="row' + (own ? " sortable" : "") + '" data-index="' + i + '">' +
+            (own ? '<span class="grip" data-grip="' + i + '" title="끌어서 순서 바꾸기" aria-hidden="true">' + GRIP + "</span>" : "") +
+            '<button type="button" class="track" data-id="' + s.id + '" aria-current="' + !!(cur && cur.id === s.id) + '">' +
             '<span class="no">' + String(i + 1).padStart(2, "0") + "</span>" +
             '<span class="th">' + thumb(s, rowThumb) + "</span>" +
             '<span class="meta"><span class="t">' + esc(s.title) + '</span><span class="a">' +
             esc(s.album ? s.album + (s.year ? " · " + s.year : "") : s.missing ? "미리듣기를 찾지 못함" : "앨범 정보 불러오는 중") + "</span></span>" +
             pips + "</button>" +
+            '<button type="button" class="add" data-add="' + s.id + '" aria-label="' + esc(s.title) + ' 플레이리스트에 담기" aria-haspopup="menu">' + PLUS + "</button>" +
             '<button type="button" class="fav" data-fav="' + s.id + '" aria-pressed="' + fav + '" aria-label="' + esc(s.title) + (fav ? " 즐겨찾기에서 빼기" : " 즐겨찾기에 넣기") + '">' + HEART + "</button></li>";
         }).join("");
       }
+      renderCrate(list.map((r) => r.s));
       if (!cur) {
-        const first = fromLink.song || queue[0] || scored()[0] && scored()[0].s;
+        const first = fromLink.song || queue[0] || (scored()[0] && scored()[0].s);
         if (first) engine.load(first, false);
       }
     }
+
+    // ----- "add to playlist" menu -----
+    const menu = document.createElement("div");
+    menu.className = "add-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
+    document.body.appendChild(menu);
+    let menuSong = null;
+    function openMenu(btn, s) {
+      menuSong = s;
+      menu.innerHTML = '<div class="add-menu-title">' + esc(s.title.split(" (")[0]) + " 담기</div>" +
+        lists.map((l) => { const on = l.songs.includes(s.title); return '<button type="button" role="menuitemcheckbox" aria-checked="' + on + '" data-list="' + l.id + '"><span class="tick">' + (on ? "✓" : "") + "</span>" + esc(l.name) + "</button>"; }).join("") +
+        '<button type="button" role="menuitem" data-list-new>' + PLUS + "새 목록에 담기</button>";
+      menu.hidden = false;
+      const r = btn.getBoundingClientRect();
+      const w = menu.offsetWidth, h = menu.offsetHeight;
+      menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+      menu.style.top = (r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + "px";
+      const first = menu.querySelector("button"); if (first) first.focus();
+    }
+    const closeMenu = () => { menu.hidden = true; menuSong = null; };
+    menu.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b || !menuSong) return;
+      const s = menuSong;
+      if (b.hasAttribute("data-list-new")) {
+        closeMenu();
+        const l = newList(s);
+        if (l) { toast("'" + l.name + "' 목록에 담았어요"); renderSides(); renderList(); }
+        return;
+      }
+      const l = lists.find((x) => x.id === b.dataset.list); if (!l) return;
+      const i = l.songs.indexOf(s.title);
+      if (i >= 0) l.songs.splice(i, 1); else l.songs.push(s.title);
+      saveLists(); sfx.play(i >= 0 ? "tick" : "chip");
+      toast(i >= 0 ? "'" + l.name + "'에서 뺐어요" : "'" + l.name + "'에 담았어요");
+      closeMenu(); renderSides(); renderList();
+    });
+    document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest("[data-add]")) closeMenu(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) closeMenu(); });
+    window.addEventListener("scroll", closeMenu, { passive: true });
+
+    // ----- list tools: rename / delete the open playlist -----
+    const listTools = q("[data-epik=list-tools]");
+    if (listTools) listTools.addEventListener("click", (e) => {
+      const own = listOf(side); if (!own) return;
+      if (e.target.closest("[data-rename]")) {
+        const name = (window.prompt("플레이리스트 이름", own.name) || "").trim();
+        if (name) { own.name = name.slice(0, 24); saveLists(); renderSides(); renderList(); }
+      } else if (e.target.closest("[data-delete]")) {
+        if (window.confirm("'" + own.name + "' 목록을 지울까요? 곡은 지워지지 않아요.")) {
+          lists = lists.filter((l) => l !== own); saveLists();
+          side = "A"; store.set("epik-side", side); renderSides(); renderList(); toast("목록을 지웠어요");
+        }
+      }
+    });
+
+    // ----- reorder a playlist by dragging its grip (pointer events, so touch works too) -----
+    let dragRow = null;
+    listRoot.addEventListener("pointerdown", (e) => {
+      const g = e.target.closest("[data-grip]"); if (!g || !listOf(side)) return;
+      e.preventDefault();
+      const li = g.closest("li");
+      const items = [...listRoot.children];
+      dragRow = { from: items.indexOf(li), to: items.indexOf(li), li, y0: e.clientY, tops: items.map((x) => x.getBoundingClientRect()), id: e.pointerId };
+      li.classList.add("dragging");
+      try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic or lost pointer */ }
+    });
+    listRoot.addEventListener("pointermove", (e) => {
+      if (!dragRow || e.pointerId !== dragRow.id) return;
+      const dy = e.clientY - dragRow.y0;
+      dragRow.li.style.transform = "translateY(" + dy + "px)";
+      const mid = dragRow.tops[dragRow.from].top + dragRow.tops[dragRow.from].height / 2 + dy;
+      let to = dragRow.tops.findIndex((r) => mid < r.top + r.height / 2);
+      if (to < 0) to = dragRow.tops.length - 1;
+      dragRow.to = to;
+      [...listRoot.children].forEach((x, i) => {
+        if (x === dragRow.li) return;
+        const h = dragRow.tops[dragRow.from].height + 6;
+        const shift = dragRow.from < to && i > dragRow.from && i <= to ? -h : dragRow.from > to && i < dragRow.from && i >= to ? h : 0;
+        x.style.transform = shift ? "translateY(" + shift + "px)" : "";
+      });
+    });
+    const endDrag = (e) => {
+      if (!dragRow || (e && e.pointerId !== dragRow.id)) return;
+      const { from, to } = dragRow;
+      dragRow = null;
+      const own = listOf(side);
+      if (own && from !== to) { const [t] = own.songs.splice(from, 1); own.songs.splice(to, 0, t); saveLists(); sfx.play("tick"); }
+      renderList();
+    };
+    listRoot.addEventListener("pointerup", endDrag);
+    listRoot.addEventListener("pointercancel", endDrag);
+
     listRoot.addEventListener("click", (e) => {
+      const add = e.target.closest("[data-add]");
+      if (add) { sfx.play("chip"); const s = SONGS[+add.dataset.add]; if (!menu.hidden && menuSong === s) closeMenu(); else openMenu(add, s); return; }
       const f = e.target.closest("[data-fav]");
       if (f) {
         const s = SONGS[+f.dataset.fav];
@@ -845,6 +970,31 @@
       const s = SONGS[+b.dataset.id];
       const cur = engine.current();
       if (cur && cur.id === s.id) engine.toggle(); else { sfx.play("click"); engine.load(s, true); }
+    });
+
+    // ----- record crate: the queue as sleeves leaning in a crate; pull one out to play it -----
+    const crateEl = q("[data-epik=crate]");
+    function renderCrate(songs) {
+      if (!crateEl) return;
+      const cur = engine.current();
+      crateEl.innerHTML = songs.length ? songs.slice(0, 12).map((s, i) =>
+        '<button type="button" class="crate-item" data-crate="' + s.id + '" style="--i:' + i + '" aria-current="' + !!(cur && cur.id === s.id) + '" aria-label="' + esc(s.title) + ' 꺼내서 재생">' +
+        '<span class="crate-sleeve">' + thumb(s, 200) + '<span class="crate-shine"></span></span><span class="crate-tag">' + esc(s.title.split(" (")[0]) + "</span></button>").join("") : "";
+      crateEl.hidden = !songs.length;
+    }
+    if (crateEl) crateEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-crate]"); if (!b) return;
+      const s = SONGS[+b.dataset.crate];
+      const cur = engine.current();
+      if (cur && cur.id === s.id) { engine.toggle(); return; }
+      sfx.play("lift");
+      b.classList.add("pulled");
+      setTimeout(() => engine.load(s, true), EPIK_STILL() ? 0 : 260);
+    });
+    const EPIK_STILL = () => still.matches;
+    window.addEventListener("epik:record", () => {
+      const cur = engine.current();
+      if (crateEl) crateEl.querySelectorAll("[data-crate]").forEach((b) => { b.classList.remove("pulled"); b.setAttribute("aria-current", String(!!cur && +b.dataset.crate === cur.id)); });
     });
 
     // ----- play order: shuffle and repeat -----
@@ -876,7 +1026,38 @@
       if (!cur) { nowEl.innerHTML = ""; return; }
       nowEl.innerHTML = '<span class="now-art">' + thumb(cur, nowThumb) + '</span><span class="now-meta"><span class="eyebrow">지금 플래터 위</span><strong>' + esc(cur.title) + "</strong><span>" +
         esc(cur.album ? cur.album + (cur.year ? " · " + cur.year : "") : "에픽하이") + "</span>" +
-        sourceHint(cur) + "</span>";
+        sourceHint(cur) +
+        '<a class="lyrics" href="https://www.melon.com/search/lyric/index.htm?q=' + encodeURIComponent("에픽하이 " + cur.title.split(" (")[0]) + '" target="_blank" rel="noopener">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span>가사 보기 · 멜론</span></a>' +
+        "</span>";
+    }
+
+    // ----- lock screen, headset and keyboard media keys (Media Session) -----
+    const ms = "mediaSession" in navigator ? navigator.mediaSession : null;
+    if (ms) {
+      const act = (name, fn) => { try { ms.setActionHandler(name, fn); } catch (e) { /* not supported */ } };
+      act("play", () => { if (!engine.isOn()) engine.toggle(); });
+      act("pause", () => { if (engine.isOn()) engine.toggle(); });
+      act("stop", () => { if (engine.isOn()) engine.toggle(); });
+      act("previoustrack", () => prev());
+      act("nexttrack", () => step(1, false));
+      act("seekbackward", (d) => engine.seekBy(-(d && d.seekOffset || 10)));
+      act("seekforward", (d) => engine.seekBy(d && d.seekOffset || 10));
+      act("seekto", (d) => { const { total } = engine.time(); if (total && d && d.seekTime != null) engine.seek(d.seekTime / total); });
+      window.addEventListener("epik:record", () => {
+        const cur = engine.current(); if (!cur || !window.MediaMetadata) return;
+        ms.metadata = new MediaMetadata({
+          title: cur.title, artist: "에픽하이", album: cur.album || "",
+          artwork: cur.art ? [256, 512].map((n) => ({ src: cur.art.replace("600x600", n + "x" + n), sizes: n + "x" + n, type: "image/jpeg" })) : [],
+        });
+      });
+      let lastPos = 0;
+      window.addEventListener("epik:frame", (e) => {
+        const d = e.detail;
+        ms.playbackState = d.playing ? "playing" : "paused";
+        const now = performance.now();
+        if (d.total && now - lastPos > 1000) { lastPos = now; try { ms.setPositionState({ duration: d.total, position: Math.min(d.t, d.total), playbackRate: 1 }); } catch (err) { /* bad state */ } }
+      });
     }
     function sourceHint(cur) {
       if (media.mode === "yt") return '<span class="hint src-yt">전곡 재생 · YouTube · <a href="https://www.youtube.com/watch?v=' + esc(cur.yt) + '" target="_blank" rel="noopener">YouTube에서 보기</a></span>';
@@ -919,7 +1100,9 @@
         '<div class="tp-bar"><span class="tp-time" data-tp="cur">0:00</span>' +
         '<input type="range" class="tp-seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치" title="←/→ 10초 이동">' +
         '<span class="tp-time" data-tp="dur">0:30</span></div>' +
-        '<div class="tp-vol"><button type="button" class="tp-mute" aria-label="음소거" title="음소거 (M)">' + ICON.vol2 + "</button>" +
+        '<div class="tp-vol"><button type="button" class="tp-btn tp-sleep" aria-label="취침 타이머 끔" title="취침 타이머: 누를 때마다 15 → 30 → 60분 → 끔">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-line" d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span class="tp-sleep-left"></span></button>' +
+        '<button type="button" class="tp-mute" aria-label="음소거" title="음소거 (M)">' + ICON.vol2 + "</button>" +
         '<input type="range" class="tp-volume" min="0" max="100" step="1" aria-label="음량"><span class="tp-time tp-pct" data-tp="pct"></span></div>';
       const playBtn = tp.querySelector(".tp-play");
       const shuffleBtn = tp.querySelector(".tp-shuffle");
@@ -971,6 +1154,35 @@
         if (audio.volume === 0) setVolume(0.5, { mute: false });
         else setVolume(audio.volume, { mute: !audio.muted });
       };
+      // ----- sleep timer: when it runs out the needle lifts back to its rest -----
+      const sleepBtn = tp.querySelector(".tp-sleep");
+      const sleepLeft = tp.querySelector(".tp-sleep-left");
+      const STEPS = [0, 15, 30, 60];
+      let sleepMin = 0, sleepEnd = 0, sleepTick = 0;
+      function paintSleep() {
+        const left = sleepEnd ? Math.max(0, Math.ceil((sleepEnd - Date.now()) / 60000)) : 0;
+        sleepLeft.textContent = sleepEnd ? left + "분" : "";
+        sleepBtn.setAttribute("aria-pressed", String(!!sleepEnd));
+        sleepBtn.setAttribute("aria-label", sleepEnd ? "취침 타이머 " + left + "분 남음" : "취침 타이머 끔");
+      }
+      sleepBtn.addEventListener("click", () => {
+        sfx.play("chip");
+        sleepMin = STEPS[(STEPS.indexOf(sleepMin) + 1) % STEPS.length];
+        clearInterval(sleepTick);
+        sleepEnd = sleepMin ? Date.now() + sleepMin * 60000 : 0;
+        if (sleepEnd) sleepTick = setInterval(() => {
+          if (Date.now() >= sleepEnd) {
+            clearInterval(sleepTick); sleepEnd = 0; sleepMin = 0;
+            if (engine.isOn()) engine.toggle();
+            toast("취침 타이머가 끝나 재생을 멈췄어요. 안녕히 주무세요");
+          }
+          paintSleep();
+        }, 5000);
+        toast(sleepMin ? sleepMin + "분 뒤에 재생을 멈춰요" : "취침 타이머를 껐어요");
+        paintSleep();
+      });
+      paintSleep();
+
       volEl.addEventListener("input", () => setVolume(volEl.value / 100));
       muteBtn.addEventListener("click", () => { sfx.play("click"); toggleMute(); });
       window.addEventListener("epik:volume", paintVolume);
@@ -1011,6 +1223,81 @@
       });
     }
 
+    // ----- mood colour: the album cover's main colour tints the page (--mood, --mood-rgb) -----
+    const hslToRgb = (h, s, l) => {
+      const f = (n) => { const k2 = (n + h / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k2 - 3, 9 - k2, 1)); };
+      return [f(0), f(8), f(4)].map((v) => Math.round(v * 255));
+    };
+    const rgbToHsl = (r, g, b) => {
+      r /= 255; g /= 255; b /= 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+      if (!d) return [0, 0, l];
+      const s = d / (1 - Math.abs(2 * l - 1));
+      const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return [h * 60, s, l];
+    };
+    const moodCache = new Map();
+    function moodOf(s) {
+      if (moodCache.has(s.id)) return Promise.resolve(moodCache.get(s.id));
+      const fallback = hslToRgb(s.hue, 0.6, 0.55);
+      if (!s.art) return Promise.resolve(fallback);
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const c = document.createElement("canvas"); c.width = c.height = 32;
+            const g = c.getContext("2d", { willReadFrequently: true });
+            g.drawImage(img, 0, 0, 32, 32);
+            const px = g.getImageData(0, 0, 32, 32).data;
+            let R = 0, G = 0, B = 0, W = 0;
+            for (let i = 0; i < px.length; i += 4) {
+              const [, sat, lum] = rgbToHsl(px[i], px[i + 1], px[i + 2]);
+              const w = Math.pow(sat, 1.6) * Math.max(0, 1 - Math.abs(lum - 0.55) * 1.6) + 0.002;
+              R += px[i] * w; G += px[i + 1] * w; B += px[i + 2] * w; W += w;
+            }
+            let [h, sat, lum] = rgbToHsl(R / W, G / W, B / W);
+            sat = Math.max(0.42, Math.min(0.9, sat * 1.3)); lum = Math.max(0.45, Math.min(0.62, lum));
+            const rgb = sat < 0.05 ? fallback : hslToRgb(h, sat, lum);
+            moodCache.set(s.id, rgb); resolve(rgb);
+          } catch (e) { resolve(fallback); }
+        };
+        img.onerror = () => resolve(fallback);
+        img.src = s.art.replace("600x600", "64x64");
+      });
+    }
+    let moodFor = -1;
+    function paintMood() {
+      const cur = engine.current(); if (!cur) return;
+      moodFor = cur.id;
+      moodOf(cur).then((rgb) => {
+        if (moodFor !== cur.id) return;
+        const root = document.documentElement.style;
+        root.setProperty("--mood", "rgb(" + rgb.join(",") + ")");
+        root.setProperty("--mood-rgb", rgb.join(","));
+      });
+    }
+    window.addEventListener("epik:record", paintMood);
+
+    // ----- beat pulse: an envelope at the song's approximate tempo, for page effects -----
+    // YouTube does not expose the audio, so the tempo is a guess from the song's mood.
+    const BPM = { 신남: 124, 설렘: 104, 위로: 92, 차분: 82, 울적: 76 };
+    const beatEls = [...document.querySelectorAll("[data-beat]")];
+    let beatWas = -1;
+    window.addEventListener("epik:frame", (e) => {
+      const d = e.detail, cur = d.current;
+      let beat = 0;
+      if (d.playing && cur && engine.state.phase === "playing" && !still.matches) {
+        const bpm = BPM[cur.mood[0]] || 96;
+        const phase = (d.t * bpm / 60) % 1;
+        beat = Math.pow(1 - phase, 3);
+      }
+      const v = Math.round(beat * 100) / 100;
+      if (v === beatWas) return;
+      beatWas = v;
+      beatEls.forEach((el) => el.style.setProperty("--beat", v));
+    });
+
     async function hydrate() {
       const firstOrder = [...new Set([...(fromLink.song ? [fromLink.song] : []), ...scored().map((r) => r.s), ...SONGS])];
       for (const s of firstOrder) {
@@ -1019,7 +1306,7 @@
         engine.refresh(s);
         renderList();
         const cur = engine.current();
-        if (cur && cur.id === s.id) renderNow();
+        if (cur && cur.id === s.id) { renderNow(); paintMood(); }
       }
     }
     renderFilters();

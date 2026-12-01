@@ -278,10 +278,87 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
 .tp-one{display:none;position:absolute;right:-2px;top:-3px;min-width:14px;height:14px;border-radius:7px;background:#ff6b8b;color:#fff;font:800 9px/14px var(--body)}
 .tp-repeat[data-mode="one"] .tp-one{display:block}
 @media (max-width:760px){.tp{grid-template-columns:minmax(0,1fr)}.tp-main{justify-content:center}}
+/* ---------- album mood colour: tints glass glow, active chips, deck glow and the play bar ---------- */
+@property --mood{syntax:"<color>";inherits:true;initial-value:#22a6e8}
+:root{--mood-rgb:34,166,232;transition:--mood 1.2s ease}
+.glass{box-shadow:var(--shadow),0 0 46px -14px rgba(var(--mood-rgb),.75),inset 0 1px 0 rgba(255,255,255,.9)}
+.chip[aria-pressed="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--mood) 30%,#c8f2ff) 0%,color-mix(in srgb,var(--mood) 55%,#38b6f0) 48%,color-mix(in srgb,var(--mood) 60%,#1592d6) 52%,color-mix(in srgb,var(--mood) 45%,#2fb4ef) 100%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--mood) 60%,#0b6aa3),0 0 14px rgba(var(--mood-rgb),.7),inset 0 1px 0 rgba(255,255,255,.8)}
+.track[aria-current="true"]{box-shadow:0 0 0 1.5px var(--mood),0 0 18px rgba(var(--mood-rgb),.55),inset 0 1px 0 #fff}
+.ae-glow-ring{stroke:var(--mood)}
+.tp input.tp-seek::-webkit-slider-runnable-track{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),linear-gradient(90deg,var(--mood) calc(var(--p)*100%),rgba(255,255,255,.65) 0)}
+.tp input.tp-seek::-moz-range-track{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),linear-gradient(90deg,var(--mood) calc(var(--p)*100%),rgba(255,255,255,.65) 0)}
+
+/* ---------- beat pulse (approximate tempo) ---------- */
+.ae-deck,.ae-bubbles,.ae-aurora{--beat:0}
+.ae-deck[data-on] .ae-glow-ring{transition:none;opacity:calc(.5 + var(--beat) * .5);stroke-width:calc(6px + var(--beat) * 5px)}
+.ae-bubbles span{scale:calc(1 + var(--beat) * .1)}
+body[data-time="새벽"]:not([data-weather="비"]):not([data-weather="흐림"]) .ae-aurora{opacity:calc(.62 + var(--beat) * .35)}
+
+/* ---------- record crate: glossy sleeves with a reflection ---------- */
+.crate{display:flex;align-items:flex-end;padding:22px 6px 26px 8px;margin-bottom:8px;overflow-x:auto;overflow-y:visible;scrollbar-width:thin;border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.45));box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)}
+.crate[hidden]{display:none}
+.crate-item{appearance:none;border:0;padding:0;background:none;cursor:pointer;flex:none;position:relative;width:80px;margin-left:-32px;z-index:calc(20 - var(--i));
+  transform:perspective(560px) rotateY(30deg);transform-origin:left bottom;transition:transform .25s cubic-bezier(.3,1.4,.5,1),opacity .26s}
+.crate-item:first-child{margin-left:0}
+.crate-sleeve{display:block;position:relative;width:80px;height:80px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 2px #fff,6px 6px 14px -4px rgba(5,60,110,.55);background:#fff;
+  -webkit-box-reflect:below 3px linear-gradient(transparent 62%,rgba(255,255,255,.4))}
+.crate-sleeve img,.crate-sleeve .ph{width:100%;height:100%;object-fit:cover;display:block}
+.crate-shine{position:absolute;inset:0;background:linear-gradient(170deg,rgba(255,255,255,.7) 0 30%,rgba(255,255,255,0) 46%)}
+.crate-tag{position:absolute;left:0;top:-19px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 8px;border-radius:999px;font:700 11px/1.2 var(--body);color:#fff;
+  background:linear-gradient(180deg,#7fd6ff,#1592d6);opacity:0;transition:opacity .15s}
+.crate-item:hover,.crate-item:focus-visible{transform:perspective(560px) rotateY(0) translateY(-12px) scale(1.04);z-index:30}
+.crate-item:hover .crate-tag,.crate-item:focus-visible .crate-tag{opacity:1}
+.crate-item[aria-current="true"] .crate-sleeve{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--mood),0 0 16px rgba(var(--mood-rgb),.7)}
+.crate-item.pulled{transform:perspective(560px) rotateY(0) translateY(-80px) scale(.85);opacity:0}
+.crate-item:focus-visible{outline:none}
+.crate-item:focus-visible .crate-sleeve{outline:3px solid #ff9d2e;outline-offset:3px}
+
+/* ---------- playlists: tabs, add button, grip, add menu, list tools ---------- */
+.sides{overflow-x:auto;scrollbar-width:thin}
+.sides button{flex:1 0 auto;white-space:nowrap}
+.side-new{flex:0 0 auto!important;display:inline-flex;align-items:center;gap:4px}
+.side-new svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4}
+#playlist .row{grid-template-columns:minmax(0,1fr) auto auto;transition:transform .15s}
+#playlist .row.sortable{grid-template-columns:auto minmax(0,1fr) auto auto}
+#playlist .row.dragging{transition:none;z-index:5;position:relative;filter:drop-shadow(0 10px 16px rgba(5,60,110,.4))}
+.grip{display:grid;place-items:center;width:24px;height:44px;cursor:grab;color:var(--ink-faint);touch-action:none}
+.grip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.add{appearance:none;border:0;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--aqua-3);
+  background:linear-gradient(180deg,#fff,#e3f2fc);box-shadow:0 0 0 1px #b7d9ef,inset 0 1px 0 #fff}
+.add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4}
+.add:hover{box-shadow:0 0 0 1px #5ab8e8,0 0 10px rgba(80,200,255,.6),inset 0 1px 0 #fff}
+.add:focus-visible{outline:3px solid #ff9d2e;outline-offset:2px}
+.add-menu{position:fixed;z-index:30;min-width:210px;max-width:270px;padding:8px;border-radius:16px;display:grid;gap:3px;font:600 13.5px/1.3 var(--body);color:var(--ink);
+  background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px #fff,0 16px 34px -10px rgba(5,60,110,.55)}
+.add-menu[hidden]{display:none}
+.add-menu-title{padding:6px 10px 8px;font-size:12px;color:var(--ink-soft)}
+.add-menu button{appearance:none;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;font:inherit}
+.add-menu button:hover,.add-menu button:focus-visible{background:linear-gradient(180deg,#e9f8ff,#c9ecfd);outline:none}
+.add-menu .tick{width:16px;text-align:center;color:#2f9e2a;font-weight:800}
+.add-menu svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4}
+.list-tools{display:inline-flex;gap:6px}
+.list-tools[hidden]{display:none}
+.list-tools button{appearance:none;border:0;cursor:pointer;padding:6px 10px;border-radius:999px;font:700 11.5px/1 var(--body);color:var(--ink-soft);background:rgba(255,255,255,.6);box-shadow:0 0 0 1px #b7d9ef}
+.list-tools button:hover{color:var(--ink)}
+.pl-tools{flex-wrap:wrap;justify-content:flex-end}
+
+/* ---------- lyrics link, sleep timer ---------- */
+.lyrics{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 12px;border-radius:999px;width:max-content;text-decoration:none;font:700 12px/1.2 var(--body);color:#fff;text-shadow:0 1px 1px rgba(0,60,20,.4);
+  background:linear-gradient(180deg,#d9ffb0 0%,#7fdc3c 48%,#4fbf1f 52%,#7ddf45 100%);box-shadow:0 0 0 1px #2f8f14,inset 0 1px 0 rgba(255,255,255,.8)}
+.lyrics svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.lyrics:hover{box-shadow:0 0 0 1px #2f8f14,0 0 12px rgba(120,220,60,.6),inset 0 1px 0 rgba(255,255,255,.8)}
+.tp-sleep{width:auto!important;min-width:34px;padding:0 6px!important;border-radius:999px!important;gap:3px;display:inline-flex!important}
+.tp-sleep-left{font:800 11px/1 var(--body)}
+/* play bar on its own full-width row under the buttons */
+.tp{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"main . vol" "bar bar bar";row-gap:8px}
+.tp-main{grid-area:main}.tp-bar{grid-area:bar}.tp-vol{grid-area:vol}
+@media (max-width:560px){.tp{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "bar" "vol"}.tp-main{justify-content:center}}
 </style></head><body>
-<div class="ae-sky ae-sky-dusk" aria-hidden="true"></div><div class="ae-sky ae-sky-night" aria-hidden="true"></div><div class="ae-aurora" aria-hidden="true"></div><div class="ae-overcast" aria-hidden="true"></div>
+<div class="ae-sky ae-sky-dusk" aria-hidden="true"></div><div class="ae-sky ae-sky-night" aria-hidden="true"></div><div class="ae-aurora" data-beat aria-hidden="true"></div><div class="ae-overcast" aria-hidden="true"></div>
 <div class="ae-moon" aria-hidden="true"></div><div class="ae-sun" aria-hidden="true"></div><div class="ae-flare" aria-hidden="true"></div>
-<div class="ae-bubbles" aria-hidden="true"></div>
+<div class="ae-bubbles" data-beat aria-hidden="true"></div>
 <div class="ae-hills" aria-hidden="true"><svg viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="hill-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f07a"/><stop offset="1" stop-color="#3fae2c"/></linearGradient>
     <linearGradient id="hill-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe04f"/><stop offset="1" stop-color="#1f8a22"/></linearGradient>
@@ -302,7 +379,7 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
   </header>
   <div class="grid">
     <section aria-label="턴테이블">
-      <div class="glass deck-card"><svg class="ae-deck" viewBox="0 0 640 470" role="img" aria-label="광택 있는 흰색 턴테이블. 레코드 가운데 라벨에 지금 곡의 앨범 커버가 있고, 오른쪽 위 피벗에서 톤암이 나와 있습니다. 톤암을 누르면 재생, 다시 누르면 정지합니다.">
+      <div class="glass deck-card"><svg class="ae-deck" data-beat viewBox="0 0 640 470" role="img" aria-label="광택 있는 흰색 턴테이블. 레코드 가운데 라벨에 지금 곡의 앨범 커버가 있고, 오른쪽 위 피벗에서 톤암이 나와 있습니다. 톤암을 누르면 재생, 다시 누르면 정지합니다.">
   <defs>
     <linearGradient id="ae-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6f3fc"/><stop offset="1" stop-color="#c3def2"/></linearGradient>
     <linearGradient id="ae-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -451,7 +528,8 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
     <aside class="glass panel"><div data-epik="filters" id="filters" role="group" aria-label="플레이리스트 필터"></div>
       <div>
         <div class="sides" data-epik="sides" role="tablist" aria-label="플레이리스트 면"></div>
-        <div class="pl-head"><div><h2 data-epik="title"></h2></div><div class="pl-tools"><span class="count" data-epik="count"></span><button type="button" class="share" data-epik="share" title="지금 필터와 곡을 담은 링크 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>링크 복사</span></button></div></div>
+        <div class="crate" data-epik="crate" role="group" aria-label="레코드 진열장"></div>
+        <div class="pl-head"><div><h2 data-epik="title"></h2></div><div class="pl-tools"><span class="list-tools" data-epik="list-tools" hidden><button type="button" data-rename>이름 바꾸기</button><button type="button" data-delete>목록 지우기</button></span><span class="count" data-epik="count"></span><button type="button" class="share" data-epik="share" title="지금 필터와 곡을 담은 링크 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>링크 복사</span></button></div></div>
         <ol data-epik="playlist" id="playlist"></ol>
       </div></aside>
   </div>
@@ -1244,51 +1322,176 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
       navigator.permissions.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") detectWeather(false); }).catch(() => {});
     }
 
-    // ----- sides: A = recommended by filters, B = favourites -----
+    // ----- sides: A = recommended by filters, ♥ = favourites, then the visitor's own playlists -----
+    // side is "A", "B" (favourites) or "L:<id>" for one of the visitor's lists.
     const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>';
+    const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>';
+    let lists = store.get("epik-lists", []); // [{ id, name, songs: [title, …] }]
+    const saveLists = () => store.set("epik-lists", lists);
+    const listOf = (sd) => sd && sd.startsWith("L:") ? lists.find((l) => l.id === sd.slice(2)) : null;
+    if (side.startsWith("L:") && !listOf(side)) side = "A";
+    const byTitle = (t) => SONGS.find((s) => s.title === t);
+
     function renderSides() {
       if (!sidesEl) return;
-      sidesEl.innerHTML =
-        '<button type="button" role="tab" data-side="A" aria-selected="' + (side === "A") + '">Side A · 추천</button>' +
-        '<button type="button" role="tab" data-side="B" aria-selected="' + (side === "B") + '">Side B · 즐겨찾기 <span class="n">' + favs.size + "</span></button>";
+      const tab = (id, label, n) => '<button type="button" role="tab" data-side="' + esc(id) + '" aria-selected="' + (side === id) + '">' + label + (n != null ? ' <span class="n">' + n + "</span>" : "") + "</button>";
+      sidesEl.innerHTML = tab("A", "Side A · 추천") + tab("B", "♥ 즐겨찾기", favs.size) +
+        lists.map((l) => tab("L:" + l.id, esc(l.name), l.songs.length)).join("") +
+        '<button type="button" class="side-new" data-new-list aria-label="새 플레이리스트 만들기" title="새 플레이리스트">' + PLUS + "<span>새 목록</span></button>";
+    }
+    function newList(withSong) {
+      const name = (window.prompt("새 플레이리스트 이름", "내 플레이리스트 " + (lists.length + 1)) || "").trim();
+      if (!name) return null;
+      const l = { id: Date.now().toString(36), name: name.slice(0, 24), songs: withSong ? [withSong.title] : [] };
+      lists.push(l); saveLists();
+      return l;
     }
     if (sidesEl) sidesEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-new-list]")) {
+        sfx.play("chip");
+        const l = newList(null);
+        if (l) { side = "L:" + l.id; store.set("epik-side", side); renderSides(); renderList(); toast("'" + l.name + "' 목록을 만들었어요. 곡 옆 + 버튼으로 담아 보세요"); }
+        return;
+      }
       const b = e.target.closest("[data-side]"); if (!b || b.dataset.side === side) return;
       sfx.play("chip"); side = b.dataset.side; store.set("epik-side", side);
       renderSides(); renderList();
     });
+
     function rows() {
       if (side === "B") return SONGS.filter((s) => favs.has(s.title)).map((s) => ({ s, hit: 0, of: 0 }));
+      const l = listOf(side);
+      if (l) return l.songs.map(byTitle).filter(Boolean).map((s) => ({ s, hit: 0, of: 0 }));
       return scored();
     }
     function renderList() {
       const list = rows();
       const cur = engine.current();
+      const own = listOf(side);
       queue = list.map((r) => r.s);
       makeOrder();
-      titleEl.textContent = side === "B" ? "즐겨찾기" : playlistName();
+      titleEl.textContent = side === "B" ? "즐겨찾기" : own ? own.name : playlistName();
       countEl.textContent = list.length + "곡";
-      if (side === "B" && !list.length) {
-        listRoot.innerHTML = '<li class="empty">곡 옆의 하트를 누르면 여기에 모입니다. 여기 곡들은 필터와 상관없이 언제든 들을 수 있어요.</li>';
+      if (listTools) listTools.hidden = !own;
+      if (!list.length) {
+        listRoot.innerHTML = '<li class="empty">' + (own ? "곡 옆의 + 버튼을 눌러 이 목록에 담아 보세요. 담은 뒤에는 왼쪽 손잡이를 끌어 순서를 바꿀 수 있어요." : "곡 옆의 하트를 누르면 여기에 모입니다. 여기 곡들은 필터와 상관없이 언제든 들을 수 있어요.") + "</li>";
       } else {
         listRoot.innerHTML = list.map((r, i) => {
           const s = r.s, fav = favs.has(s.title);
           const pips = r.of ? '<span class="pips" role="img" aria-label="필터 ' + r.of + "개 중 " + r.hit + '개 일치">' + Array.from({ length: r.of }, (_, j) => "<i" + (j < r.hit ? ' class="on"' : "") + "></i>").join("") + "</span>" : "<span></span>";
-          return '<li class="row"><button type="button" class="track" data-id="' + s.id + '" aria-current="' + !!(cur && cur.id === s.id) + '">' +
+          return '<li class="row' + (own ? " sortable" : "") + '" data-index="' + i + '">' +
+            (own ? '<span class="grip" data-grip="' + i + '" title="끌어서 순서 바꾸기" aria-hidden="true">' + GRIP + "</span>" : "") +
+            '<button type="button" class="track" data-id="' + s.id + '" aria-current="' + !!(cur && cur.id === s.id) + '">' +
             '<span class="no">' + String(i + 1).padStart(2, "0") + "</span>" +
             '<span class="th">' + thumb(s, rowThumb) + "</span>" +
             '<span class="meta"><span class="t">' + esc(s.title) + '</span><span class="a">' +
             esc(s.album ? s.album + (s.year ? " · " + s.year : "") : s.missing ? "미리듣기를 찾지 못함" : "앨범 정보 불러오는 중") + "</span></span>" +
             pips + "</button>" +
+            '<button type="button" class="add" data-add="' + s.id + '" aria-label="' + esc(s.title) + ' 플레이리스트에 담기" aria-haspopup="menu">' + PLUS + "</button>" +
             '<button type="button" class="fav" data-fav="' + s.id + '" aria-pressed="' + fav + '" aria-label="' + esc(s.title) + (fav ? " 즐겨찾기에서 빼기" : " 즐겨찾기에 넣기") + '">' + HEART + "</button></li>";
         }).join("");
       }
+      renderCrate(list.map((r) => r.s));
       if (!cur) {
-        const first = fromLink.song || queue[0] || scored()[0] && scored()[0].s;
+        const first = fromLink.song || queue[0] || (scored()[0] && scored()[0].s);
         if (first) engine.load(first, false);
       }
     }
+
+    // ----- "add to playlist" menu -----
+    const menu = document.createElement("div");
+    menu.className = "add-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
+    document.body.appendChild(menu);
+    let menuSong = null;
+    function openMenu(btn, s) {
+      menuSong = s;
+      menu.innerHTML = '<div class="add-menu-title">' + esc(s.title.split(" (")[0]) + " 담기</div>" +
+        lists.map((l) => { const on = l.songs.includes(s.title); return '<button type="button" role="menuitemcheckbox" aria-checked="' + on + '" data-list="' + l.id + '"><span class="tick">' + (on ? "✓" : "") + "</span>" + esc(l.name) + "</button>"; }).join("") +
+        '<button type="button" role="menuitem" data-list-new>' + PLUS + "새 목록에 담기</button>";
+      menu.hidden = false;
+      const r = btn.getBoundingClientRect();
+      const w = menu.offsetWidth, h = menu.offsetHeight;
+      menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+      menu.style.top = (r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + "px";
+      const first = menu.querySelector("button"); if (first) first.focus();
+    }
+    const closeMenu = () => { menu.hidden = true; menuSong = null; };
+    menu.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b || !menuSong) return;
+      const s = menuSong;
+      if (b.hasAttribute("data-list-new")) {
+        closeMenu();
+        const l = newList(s);
+        if (l) { toast("'" + l.name + "' 목록에 담았어요"); renderSides(); renderList(); }
+        return;
+      }
+      const l = lists.find((x) => x.id === b.dataset.list); if (!l) return;
+      const i = l.songs.indexOf(s.title);
+      if (i >= 0) l.songs.splice(i, 1); else l.songs.push(s.title);
+      saveLists(); sfx.play(i >= 0 ? "tick" : "chip");
+      toast(i >= 0 ? "'" + l.name + "'에서 뺐어요" : "'" + l.name + "'에 담았어요");
+      closeMenu(); renderSides(); renderList();
+    });
+    document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest("[data-add]")) closeMenu(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) closeMenu(); });
+    window.addEventListener("scroll", closeMenu, { passive: true });
+
+    // ----- list tools: rename / delete the open playlist -----
+    const listTools = q("[data-epik=list-tools]");
+    if (listTools) listTools.addEventListener("click", (e) => {
+      const own = listOf(side); if (!own) return;
+      if (e.target.closest("[data-rename]")) {
+        const name = (window.prompt("플레이리스트 이름", own.name) || "").trim();
+        if (name) { own.name = name.slice(0, 24); saveLists(); renderSides(); renderList(); }
+      } else if (e.target.closest("[data-delete]")) {
+        if (window.confirm("'" + own.name + "' 목록을 지울까요? 곡은 지워지지 않아요.")) {
+          lists = lists.filter((l) => l !== own); saveLists();
+          side = "A"; store.set("epik-side", side); renderSides(); renderList(); toast("목록을 지웠어요");
+        }
+      }
+    });
+
+    // ----- reorder a playlist by dragging its grip (pointer events, so touch works too) -----
+    let dragRow = null;
+    listRoot.addEventListener("pointerdown", (e) => {
+      const g = e.target.closest("[data-grip]"); if (!g || !listOf(side)) return;
+      e.preventDefault();
+      const li = g.closest("li");
+      const items = [...listRoot.children];
+      dragRow = { from: items.indexOf(li), to: items.indexOf(li), li, y0: e.clientY, tops: items.map((x) => x.getBoundingClientRect()), id: e.pointerId };
+      li.classList.add("dragging");
+      try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic or lost pointer */ }
+    });
+    listRoot.addEventListener("pointermove", (e) => {
+      if (!dragRow || e.pointerId !== dragRow.id) return;
+      const dy = e.clientY - dragRow.y0;
+      dragRow.li.style.transform = "translateY(" + dy + "px)";
+      const mid = dragRow.tops[dragRow.from].top + dragRow.tops[dragRow.from].height / 2 + dy;
+      let to = dragRow.tops.findIndex((r) => mid < r.top + r.height / 2);
+      if (to < 0) to = dragRow.tops.length - 1;
+      dragRow.to = to;
+      [...listRoot.children].forEach((x, i) => {
+        if (x === dragRow.li) return;
+        const h = dragRow.tops[dragRow.from].height + 6;
+        const shift = dragRow.from < to && i > dragRow.from && i <= to ? -h : dragRow.from > to && i < dragRow.from && i >= to ? h : 0;
+        x.style.transform = shift ? "translateY(" + shift + "px)" : "";
+      });
+    });
+    const endDrag = (e) => {
+      if (!dragRow || (e && e.pointerId !== dragRow.id)) return;
+      const { from, to } = dragRow;
+      dragRow = null;
+      const own = listOf(side);
+      if (own && from !== to) { const [t] = own.songs.splice(from, 1); own.songs.splice(to, 0, t); saveLists(); sfx.play("tick"); }
+      renderList();
+    };
+    listRoot.addEventListener("pointerup", endDrag);
+    listRoot.addEventListener("pointercancel", endDrag);
+
     listRoot.addEventListener("click", (e) => {
+      const add = e.target.closest("[data-add]");
+      if (add) { sfx.play("chip"); const s = SONGS[+add.dataset.add]; if (!menu.hidden && menuSong === s) closeMenu(); else openMenu(add, s); return; }
       const f = e.target.closest("[data-fav]");
       if (f) {
         const s = SONGS[+f.dataset.fav];
@@ -1304,6 +1507,31 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
       const s = SONGS[+b.dataset.id];
       const cur = engine.current();
       if (cur && cur.id === s.id) engine.toggle(); else { sfx.play("click"); engine.load(s, true); }
+    });
+
+    // ----- record crate: the queue as sleeves leaning in a crate; pull one out to play it -----
+    const crateEl = q("[data-epik=crate]");
+    function renderCrate(songs) {
+      if (!crateEl) return;
+      const cur = engine.current();
+      crateEl.innerHTML = songs.length ? songs.slice(0, 12).map((s, i) =>
+        '<button type="button" class="crate-item" data-crate="' + s.id + '" style="--i:' + i + '" aria-current="' + !!(cur && cur.id === s.id) + '" aria-label="' + esc(s.title) + ' 꺼내서 재생">' +
+        '<span class="crate-sleeve">' + thumb(s, 200) + '<span class="crate-shine"></span></span><span class="crate-tag">' + esc(s.title.split(" (")[0]) + "</span></button>").join("") : "";
+      crateEl.hidden = !songs.length;
+    }
+    if (crateEl) crateEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-crate]"); if (!b) return;
+      const s = SONGS[+b.dataset.crate];
+      const cur = engine.current();
+      if (cur && cur.id === s.id) { engine.toggle(); return; }
+      sfx.play("lift");
+      b.classList.add("pulled");
+      setTimeout(() => engine.load(s, true), EPIK_STILL() ? 0 : 260);
+    });
+    const EPIK_STILL = () => still.matches;
+    window.addEventListener("epik:record", () => {
+      const cur = engine.current();
+      if (crateEl) crateEl.querySelectorAll("[data-crate]").forEach((b) => { b.classList.remove("pulled"); b.setAttribute("aria-current", String(!!cur && +b.dataset.crate === cur.id)); });
     });
 
     // ----- play order: shuffle and repeat -----
@@ -1335,7 +1563,38 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
       if (!cur) { nowEl.innerHTML = ""; return; }
       nowEl.innerHTML = '<span class="now-art">' + thumb(cur, nowThumb) + '</span><span class="now-meta"><span class="eyebrow">지금 플래터 위</span><strong>' + esc(cur.title) + "</strong><span>" +
         esc(cur.album ? cur.album + (cur.year ? " · " + cur.year : "") : "에픽하이") + "</span>" +
-        sourceHint(cur) + "</span>";
+        sourceHint(cur) +
+        '<a class="lyrics" href="https://www.melon.com/search/lyric/index.htm?q=' + encodeURIComponent("에픽하이 " + cur.title.split(" (")[0]) + '" target="_blank" rel="noopener">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span>가사 보기 · 멜론</span></a>' +
+        "</span>";
+    }
+
+    // ----- lock screen, headset and keyboard media keys (Media Session) -----
+    const ms = "mediaSession" in navigator ? navigator.mediaSession : null;
+    if (ms) {
+      const act = (name, fn) => { try { ms.setActionHandler(name, fn); } catch (e) { /* not supported */ } };
+      act("play", () => { if (!engine.isOn()) engine.toggle(); });
+      act("pause", () => { if (engine.isOn()) engine.toggle(); });
+      act("stop", () => { if (engine.isOn()) engine.toggle(); });
+      act("previoustrack", () => prev());
+      act("nexttrack", () => step(1, false));
+      act("seekbackward", (d) => engine.seekBy(-(d && d.seekOffset || 10)));
+      act("seekforward", (d) => engine.seekBy(d && d.seekOffset || 10));
+      act("seekto", (d) => { const { total } = engine.time(); if (total && d && d.seekTime != null) engine.seek(d.seekTime / total); });
+      window.addEventListener("epik:record", () => {
+        const cur = engine.current(); if (!cur || !window.MediaMetadata) return;
+        ms.metadata = new MediaMetadata({
+          title: cur.title, artist: "에픽하이", album: cur.album || "",
+          artwork: cur.art ? [256, 512].map((n) => ({ src: cur.art.replace("600x600", n + "x" + n), sizes: n + "x" + n, type: "image/jpeg" })) : [],
+        });
+      });
+      let lastPos = 0;
+      window.addEventListener("epik:frame", (e) => {
+        const d = e.detail;
+        ms.playbackState = d.playing ? "playing" : "paused";
+        const now = performance.now();
+        if (d.total && now - lastPos > 1000) { lastPos = now; try { ms.setPositionState({ duration: d.total, position: Math.min(d.t, d.total), playbackRate: 1 }); } catch (err) { /* bad state */ } }
+      });
     }
     function sourceHint(cur) {
       if (media.mode === "yt") return '<span class="hint src-yt">전곡 재생 · YouTube · <a href="https://www.youtube.com/watch?v=' + esc(cur.yt) + '" target="_blank" rel="noopener">YouTube에서 보기</a></span>';
@@ -1378,7 +1637,9 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
         '<div class="tp-bar"><span class="tp-time" data-tp="cur">0:00</span>' +
         '<input type="range" class="tp-seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치" title="←/→ 10초 이동">' +
         '<span class="tp-time" data-tp="dur">0:30</span></div>' +
-        '<div class="tp-vol"><button type="button" class="tp-mute" aria-label="음소거" title="음소거 (M)">' + ICON.vol2 + "</button>" +
+        '<div class="tp-vol"><button type="button" class="tp-btn tp-sleep" aria-label="취침 타이머 끔" title="취침 타이머: 누를 때마다 15 → 30 → 60분 → 끔">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-line" d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span class="tp-sleep-left"></span></button>' +
+        '<button type="button" class="tp-mute" aria-label="음소거" title="음소거 (M)">' + ICON.vol2 + "</button>" +
         '<input type="range" class="tp-volume" min="0" max="100" step="1" aria-label="음량"><span class="tp-time tp-pct" data-tp="pct"></span></div>';
       const playBtn = tp.querySelector(".tp-play");
       const shuffleBtn = tp.querySelector(".tp-shuffle");
@@ -1430,6 +1691,35 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
         if (audio.volume === 0) setVolume(0.5, { mute: false });
         else setVolume(audio.volume, { mute: !audio.muted });
       };
+      // ----- sleep timer: when it runs out the needle lifts back to its rest -----
+      const sleepBtn = tp.querySelector(".tp-sleep");
+      const sleepLeft = tp.querySelector(".tp-sleep-left");
+      const STEPS = [0, 15, 30, 60];
+      let sleepMin = 0, sleepEnd = 0, sleepTick = 0;
+      function paintSleep() {
+        const left = sleepEnd ? Math.max(0, Math.ceil((sleepEnd - Date.now()) / 60000)) : 0;
+        sleepLeft.textContent = sleepEnd ? left + "분" : "";
+        sleepBtn.setAttribute("aria-pressed", String(!!sleepEnd));
+        sleepBtn.setAttribute("aria-label", sleepEnd ? "취침 타이머 " + left + "분 남음" : "취침 타이머 끔");
+      }
+      sleepBtn.addEventListener("click", () => {
+        sfx.play("chip");
+        sleepMin = STEPS[(STEPS.indexOf(sleepMin) + 1) % STEPS.length];
+        clearInterval(sleepTick);
+        sleepEnd = sleepMin ? Date.now() + sleepMin * 60000 : 0;
+        if (sleepEnd) sleepTick = setInterval(() => {
+          if (Date.now() >= sleepEnd) {
+            clearInterval(sleepTick); sleepEnd = 0; sleepMin = 0;
+            if (engine.isOn()) engine.toggle();
+            toast("취침 타이머가 끝나 재생을 멈췄어요. 안녕히 주무세요");
+          }
+          paintSleep();
+        }, 5000);
+        toast(sleepMin ? sleepMin + "분 뒤에 재생을 멈춰요" : "취침 타이머를 껐어요");
+        paintSleep();
+      });
+      paintSleep();
+
       volEl.addEventListener("input", () => setVolume(volEl.value / 100));
       muteBtn.addEventListener("click", () => { sfx.play("click"); toggleMute(); });
       window.addEventListener("epik:volume", paintVolume);
@@ -1470,6 +1760,81 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
       });
     }
 
+    // ----- mood colour: the album cover's main colour tints the page (--mood, --mood-rgb) -----
+    const hslToRgb = (h, s, l) => {
+      const f = (n) => { const k2 = (n + h / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k2 - 3, 9 - k2, 1)); };
+      return [f(0), f(8), f(4)].map((v) => Math.round(v * 255));
+    };
+    const rgbToHsl = (r, g, b) => {
+      r /= 255; g /= 255; b /= 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+      if (!d) return [0, 0, l];
+      const s = d / (1 - Math.abs(2 * l - 1));
+      const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return [h * 60, s, l];
+    };
+    const moodCache = new Map();
+    function moodOf(s) {
+      if (moodCache.has(s.id)) return Promise.resolve(moodCache.get(s.id));
+      const fallback = hslToRgb(s.hue, 0.6, 0.55);
+      if (!s.art) return Promise.resolve(fallback);
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const c = document.createElement("canvas"); c.width = c.height = 32;
+            const g = c.getContext("2d", { willReadFrequently: true });
+            g.drawImage(img, 0, 0, 32, 32);
+            const px = g.getImageData(0, 0, 32, 32).data;
+            let R = 0, G = 0, B = 0, W = 0;
+            for (let i = 0; i < px.length; i += 4) {
+              const [, sat, lum] = rgbToHsl(px[i], px[i + 1], px[i + 2]);
+              const w = Math.pow(sat, 1.6) * Math.max(0, 1 - Math.abs(lum - 0.55) * 1.6) + 0.002;
+              R += px[i] * w; G += px[i + 1] * w; B += px[i + 2] * w; W += w;
+            }
+            let [h, sat, lum] = rgbToHsl(R / W, G / W, B / W);
+            sat = Math.max(0.42, Math.min(0.9, sat * 1.3)); lum = Math.max(0.45, Math.min(0.62, lum));
+            const rgb = sat < 0.05 ? fallback : hslToRgb(h, sat, lum);
+            moodCache.set(s.id, rgb); resolve(rgb);
+          } catch (e) { resolve(fallback); }
+        };
+        img.onerror = () => resolve(fallback);
+        img.src = s.art.replace("600x600", "64x64");
+      });
+    }
+    let moodFor = -1;
+    function paintMood() {
+      const cur = engine.current(); if (!cur) return;
+      moodFor = cur.id;
+      moodOf(cur).then((rgb) => {
+        if (moodFor !== cur.id) return;
+        const root = document.documentElement.style;
+        root.setProperty("--mood", "rgb(" + rgb.join(",") + ")");
+        root.setProperty("--mood-rgb", rgb.join(","));
+      });
+    }
+    window.addEventListener("epik:record", paintMood);
+
+    // ----- beat pulse: an envelope at the song's approximate tempo, for page effects -----
+    // YouTube does not expose the audio, so the tempo is a guess from the song's mood.
+    const BPM = { 신남: 124, 설렘: 104, 위로: 92, 차분: 82, 울적: 76 };
+    const beatEls = [...document.querySelectorAll("[data-beat]")];
+    let beatWas = -1;
+    window.addEventListener("epik:frame", (e) => {
+      const d = e.detail, cur = d.current;
+      let beat = 0;
+      if (d.playing && cur && engine.state.phase === "playing" && !still.matches) {
+        const bpm = BPM[cur.mood[0]] || 96;
+        const phase = (d.t * bpm / 60) % 1;
+        beat = Math.pow(1 - phase, 3);
+      }
+      const v = Math.round(beat * 100) / 100;
+      if (v === beatWas) return;
+      beatWas = v;
+      beatEls.forEach((el) => el.style.setProperty("--beat", v));
+    });
+
     async function hydrate() {
       const firstOrder = [...new Set([...(fromLink.song ? [fromLink.song] : []), ...scored().map((r) => r.s), ...SONGS])];
       for (const s of firstOrder) {
@@ -1478,7 +1843,7 @@ body[data-weather="비"] .ae-bubbles{opacity:.35}
         engine.refresh(s);
         renderList();
         const cur = engine.current();
-        if (cur && cur.id === s.id) renderNow();
+        if (cur && cur.id === s.id) { renderNow(); paintMood(); }
       }
     }
     renderFilters();

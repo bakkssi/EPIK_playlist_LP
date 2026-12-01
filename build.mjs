@@ -30,7 +30,8 @@ const switcher = (here) => `<nav class="switch" aria-label="디자인 스타일"
 const panel = `<div data-epik="filters" id="filters" role="group" aria-label="플레이리스트 필터"></div>
       <div>
         <div class="sides" data-epik="sides" role="tablist" aria-label="플레이리스트 면"></div>
-        <div class="pl-head"><div><h2 data-epik="title"></h2></div><div class="pl-tools"><span class="count" data-epik="count"></span><button type="button" class="share" data-epik="share" title="지금 필터와 곡을 담은 링크 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>링크 복사</span></button></div></div>
+        <div class="crate" data-epik="crate" role="group" aria-label="레코드 진열장"></div>
+        <div class="pl-head"><div><h2 data-epik="title"></h2></div><div class="pl-tools"><span class="list-tools" data-epik="list-tools" hidden><button type="button" data-rename>이름 바꾸기</button><button type="button" data-delete>목록 지우기</button></span><span class="count" data-epik="count"></span><button type="button" class="share" data-epik="share" title="지금 필터와 곡을 담은 링크 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>링크 복사</span></button></div></div>
         <ol data-epik="playlist" id="playlist"></ol>
       </div>`;
 
@@ -42,7 +43,7 @@ function anatomyPage() {
   const plate = `<figure class="iso-figure"><div class="iso-plate"><div class="iso-plate-corners" aria-hidden="true">
     <span class="iso-plate-corner" data-corner="fig">Fig 1</span><span class="iso-plate-corner" data-corner="title">Turntable LP-12</span>
     <span class="iso-plate-corner" data-corner="hint">바늘(톤암)을 눌러 재생 · 정지</span><span class="iso-plate-corner" data-corner="readout" data-readout>0.0 RPM · 0:00 / 0:30</span>
-  </div><div class="iso-stage">${svg}</div></div>
+  </div><div class="iso-stage" data-beat>${svg}</div></div>
   <figcaption class="iso-legend"><span class="iso-caption">33⅓ RPM으로 돌아가는 플래터. 바늘은 재생 위치에 맞춰 바깥 홈에서 라벨 쪽으로 들어가고, 아래 재생 바를 옮기면 바늘도 그 홈으로 따라갑니다.</span></figcaption></figure>`;
   return head("EPIK LP · Basic", DESC, "family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600", ISO_CSS + read("src/anatomy/style.css")) +
 `<script>(function(){var m=matchMedia("(prefers-color-scheme: light)");function s(){if(document.body)document.body.dataset.theme=m.matches?"light":"dark";}m.addEventListener("change",s);document.addEventListener("DOMContentLoaded",s);})();</script>
@@ -79,9 +80,9 @@ function aeroPage() {
   </svg>`;
   return head("EPIK LP · Frutiger Aero", DESC, "family=Noto+Sans+KR:wght@400;500;700;800", read("src/aero/style.css")) +
 `</head><body>
-<div class="ae-sky ae-sky-dusk" aria-hidden="true"></div><div class="ae-sky ae-sky-night" aria-hidden="true"></div><div class="ae-aurora" aria-hidden="true"></div><div class="ae-overcast" aria-hidden="true"></div>
+<div class="ae-sky ae-sky-dusk" aria-hidden="true"></div><div class="ae-sky ae-sky-night" aria-hidden="true"></div><div class="ae-aurora" data-beat aria-hidden="true"></div><div class="ae-overcast" aria-hidden="true"></div>
 <div class="ae-moon" aria-hidden="true"></div><div class="ae-sun" aria-hidden="true"></div><div class="ae-flare" aria-hidden="true"></div>
-<div class="ae-bubbles" aria-hidden="true"></div>
+<div class="ae-bubbles" data-beat aria-hidden="true"></div>
 <div class="ae-hills" aria-hidden="true">${hills}</div>
 <canvas class="fx" data-epik="fx" aria-hidden="true"></canvas>
 <div class="toast" data-epik="toast" role="status" hidden></div>

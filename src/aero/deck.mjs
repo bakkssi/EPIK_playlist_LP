@@ -56,7 +56,7 @@ export function aeroDeckSvg() {
     </g>`;
   const armShadowShape = `<rect x="-74" y="-17" width="46" height="34" rx="12"/><rect x="-30" y="-4" width="${L - 12}" height="8" rx="4"/><g transform="translate(${L - 30} 0) rotate(16)"><rect x="-20" y="-13" width="46" height="26" rx="6"/><rect x="-2" y="-26" width="9" height="16" rx="3.5"/></g>`;
 
-  return `<svg class="ae-deck" viewBox="0 0 ${W} ${H}" role="img" aria-label="광택 있는 흰색 턴테이블. 레코드 가운데 라벨에 지금 곡의 앨범 커버가 있고, 오른쪽 위 피벗에서 톤암이 나와 있습니다. 톤암을 누르면 재생, 다시 누르면 정지합니다.">
+  return `<svg class="ae-deck" data-beat viewBox="0 0 ${W} ${H}" role="img" aria-label="광택 있는 흰색 턴테이블. 레코드 가운데 라벨에 지금 곡의 앨범 커버가 있고, 오른쪽 위 피벗에서 톤암이 나와 있습니다. 톤암을 누르면 재생, 다시 누르면 정지합니다.">
   <defs>
     <linearGradient id="ae-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6f3fc"/><stop offset="1" stop-color="#c3def2"/></linearGradient>
     <linearGradient id="ae-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>

@@ -13,7 +13,7 @@ export const kitScript = () => readFileSync(KIT_FILE, "utf8").replace(/^export /
 
 // ---------- world ----------
 const WIDTH = 640;
-const HEIGHT = 370;
+const HEIGHT = 440;
 const PLINTH = { x: -165, y: -118, w: 330, d: 236, r: 10 };
 const PH = 24; // plinth height, top at z = 0
 const FOOT = 8;
@@ -31,8 +31,13 @@ const REST_PHI = 90; // degrees, arm along +y on its rest
 const REST = [PV[0], PV[1] + L * 0.72];
 const LIFT = 4; // cue lift height
 
+// acrylic dust cover hinged on the back edge; opens to LID.open degrees
+const LID = { x0: -163, x1: 163, hy: -116, hz: 0.5, D: 232, H: 44, open: 50 };
+const lidPoint = (x, dy, dz, deg) => { const t = (deg * Math.PI) / 180; return [x, LID.hy + dy * Math.cos(t) - dz * Math.sin(t), LID.hz + dy * Math.sin(t) + dz * Math.cos(t)]; };
+const LID_OPEN_PTS = [];
+for (const x of [LID.x0, LID.x1]) for (const [dy, dz] of [[0, 0], [LID.D, 0], [0, LID.H], [LID.D, LID.H]]) LID_OPEN_PTS.push(lidPoint(x, dy, dz, LID.open));
 const P = k.fitProjection(
-  [...k.boxCorners(PLINTH, -PH - FOOT, 0), [PV[0], PV[1] - 34, 42], [C[0], C[1] - PLATTER_R, 20]],
+  [...k.boxCorners(PLINTH, -PH - FOOT, 0), [PV[0], PV[1] - 34, 42], [C[0], C[1] - PLATTER_R, 20], ...LID_OPEN_PTS],
   WIDTH,
   HEIGHT,
   { pad: 26, azimuth: 62, elevation: 33 },
@@ -221,16 +226,18 @@ const svg = k.figureSvg({
   label: "에픽하이 앨범이 걸린 LP 턴테이블. 플래터 위 레코드 라벨에 앨범 커버가 있고, 오른쪽 뒤 피벗에서 톤암이 나와 있다. 톤암을 누르면 바늘이 레코드 위로 내려가 음악이 재생되고, 다시 누르면 들려서 암 레스트로 돌아가며 멈춘다.",
   body: [
     plinth(),
+    `<g data-part="lid-back" class="lp-lid" aria-hidden="true"></g>`,
     pivotBase(),
     platter(),
     controls(),
     `<g data-part="arm-back"></g>`,
     tower(),
     `<g data-part="arm-front" class="lp-arm" tabindex="0" role="button" aria-label="톤암: 눌러서 재생 또는 정지" aria-pressed="false"></g>`,
+    `<g data-part="lid-front" class="lp-lid" aria-hidden="true"></g>`,
   ],
 });
 
-const CONST = { P, C, PV, L, ARM_Z, REST_PHI, LIFT, REC_R, LABEL_R, REC_TOP: REC_Z[1], PLATTER_R, PLATTER, FADER };
+const CONST = { P, C, PV, L, ARM_Z, REST_PHI, LIFT, REC_R, LABEL_R, REC_TOP: REC_Z[1], PLATTER_R, PLATTER, FADER, LID };
 
 const LIVE = String.raw`
 const { P, C, PV, L, ARM_Z, REST_PHI, LIFT, REC_TOP } = K;
@@ -384,7 +391,7 @@ const engine = EPIK.createEngine({
     drawStrobe(rad(st.turn));
     svgEl.toggleAttribute("data-on", st.motor);
     armFront.setAttribute("aria-pressed", String(info.playing));
-    const text = (info.rpm > 0.5 ? info.rpm.toFixed(1) : "0.0") + " RPM · " + EPIK.fmt(info.t) + " / " + EPIK.fmt(info.total);
+    const text = (info.rpm > 0.5 ? info.rpm.toFixed(1) : "0.0") + " RPM · " + EPIK.fmt(info.t) + " / " + (info.total ? EPIK.fmt(info.total) : "-:--");
     if (readout.textContent !== text) readout.textContent = text;
   },
 });
@@ -402,6 +409,51 @@ function phiAtPointer(e) {
 EPIK.bindArm(armFront, { engine, phiAt: phiAtPointer, min: REST_PHI - 4, max: Math.atan2(C[1] - PV[1], C[0] - PV[0]) * 180 / Math.PI });
 EPIK.onPress(startEl, engine.toggle);
 EPIK.backdrop(document.querySelector("[data-epik=fx]"), { rain: "rgba(140,140,140,.32)", snow: "rgba(160,160,160,.55)", star: "rgba(170,170,170,.75)", density: 0.8 });
+// ----- dust cover: closes slowly when the deck sits idle, opens when you reach for it -----
+const lidBack = $('[data-part="lid-back"]'), lidFront = $('[data-part="lid-front"]');
+const LID = K.LID;
+let lidA = LID.open, lidTo = LID.open, lidRaf = 0, lidIdle = 0, lidPhase = "";
+function lidPt(x, dy, dz, deg) { const t = deg * Math.PI / 180; return [x, LID.hy + dy * Math.cos(t) - dz * Math.sin(t), LID.hz + dy * Math.sin(t) + dz * Math.cos(t)]; }
+function drawLid(a) {
+  const c = {};
+  for (const [xn, x] of [["l", LID.x0], ["r", LID.x1]]) for (const [yn, dy] of [["b", 0], ["f", LID.D]]) for (const [zn, dz] of [["d", 0], ["u", LID.H]]) c[xn + yn + zn] = lidPt(x, dy, dz, a);
+  const faces = [
+    ["top", ["lbu", "rbu", "rfu", "lfu"]], ["front", ["lfd", "rfd", "rfu", "lfu"]], ["back", ["lbd", "rbd", "rbu", "lbu"]],
+    ["left", ["lbd", "lfd", "lfu", "lbu"]], ["right", ["rbd", "rfd", "rfu", "rbu"]],
+  ].map(([name, ks]) => {
+    const pts = ks.map((key) => c[key]);
+    const mid = pts.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4, m[2] + p[2] / 4], [0, 0, 0]);
+    return { name, d: pathOf(pts.map((p) => iso(p, P)), true), depth: depthOf(mid, P) };
+  }).sort((x, y) => x.depth - y.depth);
+  const html = faces.map((fc) => '<path class="lp-lid-face" data-face="' + fc.name + '" d="' + fc.d + '"/>').join("") +
+    '<path class="lp-lid-glint" d="' + pathOf([lidPt(LID.x0 + 20, LID.D * 0.18, LID.H, a), lidPt(LID.x0 + 120, LID.D * 0.82, LID.H, a)].map((p) => iso(p, P))) + '"/>';
+  const front = a < 30;
+  (front ? lidFront : lidBack).innerHTML = html;
+  (front ? lidBack : lidFront).innerHTML = "";
+}
+function runLid() {
+  if (lidRaf) return;
+  let last = 0;
+  const tick = (now) => {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+    const speed = lidTo > lidA ? 0.22 : 0.9; // opens quickly, closes slowly
+    lidA = EPIK.still.matches ? lidTo : lidA + (lidTo - lidA) * (1 - Math.exp(-dt / speed));
+    if (Math.abs(lidA - lidTo) < 0.05) lidA = lidTo;
+    drawLid(lidA);
+    if (lidA !== lidTo) lidRaf = requestAnimationFrame(tick);
+    else { lidRaf = 0; if (lidTo === 0) EPIK.sfx.play("rest"); }
+  };
+  lidRaf = requestAnimationFrame(tick);
+}
+function openLid() { clearTimeout(lidIdle); lidIdle = 0; if (lidTo !== LID.open) { lidTo = LID.open; EPIK.sfx.play("lift"); runLid(); } }
+function closeSoon() { clearTimeout(lidIdle); lidIdle = setTimeout(() => { if (engine.state.phase === "rest" && !engine.isOn() && !document.hidden) { lidTo = 0; runLid(); } }, 9000); }
+stage.addEventListener("pointerdown", () => { openLid(); if (engine.state.phase === "rest") closeSoon(); }, true);
+window.addEventListener("epik:frame", () => {
+  const ph = engine.state.phase;
+  if (ph !== lidPhase) { lidPhase = ph; if (ph === "rest" && !engine.isOn()) closeSoon(); else openLid(); }
+});
+drawLid(lidA);
+closeSoon();
 window.LP = engine;
 EPIK.mount({ engine, rowThumb: 100, nowThumb: 200 });
 
