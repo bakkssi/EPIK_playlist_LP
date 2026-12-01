@@ -344,3 +344,20 @@ aside.panel{gap:30px}
 .crate.is-scroll{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent)}
 .crate.is-scroll.at-end{-webkit-mask-image:none;mask-image:none}
 @media (max-width:420px){.track .pips{display:none}.track{grid-template-columns:48px minmax(0,1fr)}}
+/* light / dark toggle */
+.theme-toggle{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;background:transparent;color:var(--anatomy-strong);box-shadow:0 0 0 1px var(--anatomy-mid);font:500 11px/1 var(--mono);letter-spacing:.02em}
+.theme-toggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.iso[data-theme="dark"] .theme-toggle .ic-sun,.iso[data-theme="light"] .theme-toggle .ic-moon{display:none}
+.theme-toggle:hover{box-shadow:0 0 0 1px var(--anatomy-strong)}
+.theme-toggle:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px}
+/* a short cross-fade while the palette changes */
+body.theme-switching,body.theme-switching *{transition:background-color .35s ease,color .35s ease,fill .35s ease,stroke .35s ease,box-shadow .35s ease!important}
+/* dust cover: press it, or the button, to lift / lower it */
+.lp-lid-face{pointer-events:visiblePainted;cursor:pointer}
+.lp-lid:hover .lp-lid-face{stroke-opacity:.7}
+.lid-btn{position:absolute;right:20px;top:44px;z-index:2;appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;
+  background:var(--anatomy-card);color:var(--anatomy-strong);box-shadow:0 0 0 1px var(--anatomy-mid);font:500 11px/1 var(--mono);letter-spacing:.02em}
+.lid-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lid-btn:hover{box-shadow:0 0 0 1px var(--anatomy-strong)}
+.lid-btn:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px}
+@media (max-width:560px){.lid-btn{top:40px;right:10px}}

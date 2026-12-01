@@ -445,14 +445,50 @@ function runLid() {
   };
   lidRaf = requestAnimationFrame(tick);
 }
-function openLid() { clearTimeout(lidIdle); lidIdle = 0; if (lidTo !== LID.open) { lidTo = LID.open; EPIK.sfx.play("lift"); runLid(); } }
-function closeSoon() { clearTimeout(lidIdle); lidIdle = setTimeout(() => { if (engine.state.phase === "rest" && !engine.isOn() && !document.hidden) { lidTo = 0; runLid(); } }, 9000); }
-stage.addEventListener("pointerdown", () => { openLid(); if (engine.state.phase === "rest") closeSoon(); }, true);
+// Until the visitor opens or closes the cover by hand it looks after itself (opens when
+// the deck moves, closes after a quiet spell). Once they have, it stays where they put it;
+// the deck plays fine with the cover down, as a real one does.
+let lidAuto = true;
+const lidBtn = document.querySelector("[data-epik=lid]");
+function paintLidBtn() {
+  if (!lidBtn) return;
+  const open = lidTo > 0;
+  lidBtn.setAttribute("aria-pressed", String(!open));
+  lidBtn.querySelector("span").textContent = open ? "덮개 닫기" : "덮개 열기";
+}
+function setLid(open) {
+  clearTimeout(lidIdle); lidIdle = 0;
+  const to = open ? LID.open : 0;
+  if (lidTo === to) return;
+  lidTo = to;
+  if (open) EPIK.sfx.play("lift");
+  runLid(); paintLidBtn();
+}
+const openLid = () => setLid(true);
+function closeSoon() {
+  clearTimeout(lidIdle);
+  if (!lidAuto) return;
+  lidIdle = setTimeout(() => { if (lidAuto && engine.state.phase === "rest" && !engine.isOn() && !document.hidden) setLid(false); }, 9000);
+}
+function toggleLid() { lidAuto = false; setLid(!(lidTo > 0)); }
+if (lidBtn) lidBtn.addEventListener("click", () => { EPIK.sfx.play("click"); toggleLid(); });
+// pressing the cover itself lifts or lowers it
+[lidBack, lidFront].forEach((g) => g.addEventListener("click", (e) => { if (e.target.closest(".lp-lid-face")) toggleLid(); }));
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+  if (e.key === "l" || e.key === "L") { EPIK.sfx.play("click"); toggleLid(); }
+});
 window.addEventListener("epik:frame", () => {
   const ph = engine.state.phase;
-  if (ph !== lidPhase) { lidPhase = ph; if (ph === "rest" && !engine.isOn()) closeSoon(); else openLid(); }
+  if (ph !== lidPhase) {
+    lidPhase = ph;
+    if (!lidAuto) return;
+    if (ph === "rest" && !engine.isOn()) closeSoon(); else openLid();
+  }
 });
 drawLid(lidA);
+paintLidBtn();
 closeSoon();
 window.LP = engine;
 EPIK.mount({ engine, rowThumb: 100, nowThumb: 200 });
