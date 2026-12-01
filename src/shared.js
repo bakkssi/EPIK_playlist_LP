@@ -981,7 +981,18 @@
         '<button type="button" class="crate-item" data-crate="' + s.id + '" style="--i:' + i + '" aria-current="' + !!(cur && cur.id === s.id) + '" aria-label="' + esc(s.title) + ' 꺼내서 재생">' +
         '<span class="crate-sleeve">' + thumb(s, 200) + '<span class="crate-shine"></span></span><span class="crate-tag">' + esc(s.title.split(" (")[0]) + "</span></button>").join("") : "";
       crateEl.hidden = !songs.length;
+      fitCrate();
     }
+    // mark the crate as scrollable (soft fade at the edge) only when it overflows
+    function fitCrate() {
+      if (!crateEl) return;
+      requestAnimationFrame(() => {
+        const over = crateEl.scrollWidth > crateEl.clientWidth + 2;
+        crateEl.classList.toggle("is-scroll", over);
+        crateEl.classList.toggle("at-end", over && crateEl.scrollLeft + crateEl.clientWidth >= crateEl.scrollWidth - 4);
+      });
+    }
+    if (crateEl) { crateEl.addEventListener("scroll", fitCrate, { passive: true }); window.addEventListener("resize", fitCrate); }
     if (crateEl) crateEl.addEventListener("click", (e) => {
       const b = e.target.closest("[data-crate]"); if (!b) return;
       const s = SONGS[+b.dataset.crate];

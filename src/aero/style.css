@@ -349,3 +349,90 @@ body[data-time="새벽"]:not([data-weather="비"]):not([data-weather="흐림"]) 
 .tp{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"main . vol" "bar bar bar";row-gap:8px}
 .tp-main{grid-area:main}.tp-bar{grid-area:bar}.tp-vol{grid-area:vol}
 @media (max-width:560px){.tp{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "bar" "vol"}.tp-main{justify-content:center}}
+/* =========================================================
+   Breathing room and no clipping (applies after the rules above)
+   ========================================================= */
+/* nothing may push the columns wider than the screen */
+.grid>*,aside.panel>*,section>*{min-width:0}
+.crate,.sides{max-width:100%}
+
+/* page rhythm */
+.wrap{padding-block:48px 96px}
+header.top{margin-bottom:36px;gap:18px 40px}
+.grid{gap:40px}
+.lede{line-height:1.75;text-wrap:pretty}
+
+/* filters: more air between groups and chips */
+#filters{gap:20px}
+.fl-group{grid-template-columns:68px minmax(0,1fr);gap:12px}
+.fl-chips{gap:10px 8px}
+.fl-note{margin-top:10px}
+
+/* tabs wrap instead of running off the edge */
+.sides{flex-wrap:wrap;overflow:visible;row-gap:6px}
+.sides button{flex:0 0 auto}
+
+/* list header: title on its own line when space is short */
+.pl-head{flex-wrap:wrap;gap:12px 16px;margin:6px 0 18px}
+.pl-head h2{line-height:1.35}
+.pl-tools{gap:10px}
+
+/* crate: sleeves overlap less so each cover is readable, and the reflection has room */
+.crate{padding-top:28px;padding-bottom:34px;margin-bottom:18px}
+.crate-item{margin-left:-14px;transform:perspective(560px) rotateY(18deg)}
+.crate-item:first-child{margin-left:0}
+
+/* playlist rows: roomier, and album names wrap instead of being cut off */
+#playlist{gap:10px}
+#playlist .row{gap:8px}
+.track{padding:12px 14px 12px 10px;gap:14px;align-items:center}
+.track .t,.track .a{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;text-wrap:pretty}
+.track .t{line-height:1.35}
+.track .a{line-height:1.45;margin-top:2px}
+.track .meta{gap:1px}
+
+/* now playing: video full width, details underneath with room to breathe */
+.media-card{grid-template-columns:minmax(0,1fr)!important;gap:20px;align-items:start}
+.now{gap:18px;align-items:flex-start}
+.now-meta{gap:5px;padding-top:2px}
+.now-meta>span:not(.eyebrow):not(.hint){text-wrap:pretty}
+.now-meta .hint{line-height:1.6}
+.now-meta .hint a{white-space:nowrap}
+.lyrics{margin-top:8px}
+
+/* transport */
+.tp{column-gap:20px;row-gap:14px}
+.tp-main{gap:8px}
+.tp-bar{gap:12px}
+.tp-vol{gap:10px}
+
+/* phones: drop the row numbers, keep every control on screen */
+@media (max-width:560px){
+  .wrap{padding-block:28px 72px}
+  header.top{margin-bottom:24px}
+  .grid{gap:28px}
+  .fl-group{grid-template-columns:minmax(0,1fr);gap:8px}
+  .track{grid-template-columns:48px minmax(0,1fr) auto;padding:10px 10px 10px 8px;gap:12px}
+  .track .no{display:none}
+  .track .th{width:48px;height:48px}
+  #playlist .row{gap:6px}
+  #playlist .row.sortable{grid-template-columns:auto minmax(0,1fr) auto auto}
+  .pl-head h2{font-size:19px}
+  .now{gap:14px}
+}
+/* Aero: roomier glass */
+aside.panel{padding:26px 24px;gap:26px}
+.deck-card{padding:22px}
+.deck-hint{margin:12px 8px 2px}
+.tp{padding:16px 22px 16px 16px;margin-top:20px}
+.media-card{padding:20px;margin-top:20px}
+.now{padding:0}
+@media (max-width:560px){aside.panel{padding:18px 14px}.deck-card{padding:10px}.media-card{padding:14px}.tp{padding:14px}}
+/* Korean words stay whole when a line wraps */
+.track .t,.track .a,.now-meta,.pl-head h2,.lede{word-break:keep-all;overflow-wrap:break-word}
+/* crate: when it holds more sleeves than fit, it scrolls with a soft fade instead of a hard cut */
+.crate{scroll-snap-type:x proximity;scroll-padding-left:8px}
+.crate-item{scroll-snap-align:start}
+.crate.is-scroll{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent)}
+.crate.is-scroll.at-end{-webkit-mask-image:none;mask-image:none}
+@media (max-width:420px){.track .pips{display:none}.track{grid-template-columns:48px minmax(0,1fr)}}
